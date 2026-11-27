@@ -72,3 +72,7 @@ td.n{text-align:end;white-space:nowrap}
 .pulse{animation:pl 1.4s ease-in-out infinite}
 @keyframes pl{50%{box-shadow:0 0 0 6px color-mix(in srgb,var(--gold) 45%,transparent)}}
 @media(prefers-reduced-motion:reduce){.pulse{animation:none}.toast{transition:none}}
+.tip{position:fixed;z-index:30;pointer-events:none;max-width:280px;background:#20180f;color:#f6ead2;border:1px solid #6b4f2a;border-radius:10px;padding:8px 12px;font-size:14px;line-height:1.45;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+.tip small{color:#d6c7a6}.tip hr{border:0;border-top:1px solid #6b4f2a;margin:6px 0}
+.ptip{margin-top:8px;border-top:1px solid var(--line);padding-top:8px;font-size:14px}
+.th{padding:0 6px;border-radius:6px}.th-ok{background:#2e8b3a;color:#fff}.th-mid{background:#c99416;color:#2b1d05}.th-bad{background:#b3342b;color:#fff}
