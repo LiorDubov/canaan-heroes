@@ -4,7 +4,7 @@ const $=s=>document.querySelector(s);
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const DPR=Math.min(1.5,window.devicePixelRatio||1);
 const SB_URL='https://ccnyldvhnfmeopydhikq.supabase.co',SB_KEY='sb_publishable_Q4MmBRW8JxO470OXUd4aRA_p5wKgE59',TB='canaan_games';
-let sb=null,chan=null,poll=null,lobbyTimer=null;
+let sb=null,poll=null,lobbyTimer=null,token=null;
 let pendingJoin=null;const nameOf=u=>u&&u.startsWith('n:')?u.slice(2):(u?'אורח':'פנוי');
 let st=null,mode=null,role=0,code=null,me=null,lobbyDocs=null,preview=null,anim=null,queued=null,seenLb=null,pumping=false,ovKind=null;
 let T=36,zoomSet=false,terrKey='',terrCache=null,lastTurnMine=null,selHeroId=null,createN=2,joinPick=null,lastCenter='';
@@ -51,21 +51,31 @@ function turnSound(){if(!st||st.status!=='playing')return;const k=st.day+':'+st.
 /* ---------- saving & sync ---------- */
 let saving=false,again=false;
 function saveLocal(){if(mode==='hot')try{localStorage.setItem('hk_hot',JSON.stringify(st))}catch(e){}}
-const rowOf=s=>({state:s,status:s.status,s0:(s.pl[0]&&s.pl[0].uid)||'',s1:(s.pl[1]&&s.pl[1].uid)||'',s2:(s.pl[2]&&s.pl[2].uid)||'',s3:(s.pl[3]&&s.pl[3].uid)||'',rev:s.rev,updated_at:new Date().toISOString()});
-function schemaHint(err){return /s2|s3|column|schema cache/i.test((err&&err.message)||'')}
+function netErr(data){
+ if(!data||!data.err)return false;
+ if(data.err==='auth')toast('ההתחברות פגה. היכנסו שוב');
+ else if(data.err==='full')toast('המשחק מלא');
+ else if(data.err==='taken')toast('המושב נתפס');
+ else if(data.err==='missing')toast('לא נמצא משחק עם הקוד הזה');
+ else if(data.err==='seats')toast('אי אפשר לתפוס מושב של מישהו אחר');
+ else if(data.err==='rev'&&data.state){applyRemote(data.state,true);toast('המהלך לא נשמר, המצב התעדכן')}
+ else toast('השמירה נכשלה');
+ return true;
+}
 async function save(){
- st.rev=(st.rev||0)+1;if(mode==='hot'){saveLocal();flashSaved();return}if(mode!=='net'||!sb||role<0)return;
+ if(mode==='hot'){st.rev=(st.rev||0)+1;saveLocal();flashSaved();return}
+ if(mode!=='net'||!sb||!token||role<0)return;
  if(saving){again=true;return}saving=true;
- try{do{again=false;const snap=JSON.parse(JSON.stringify(st));const{error}=await sb.from(TB).update(rowOf(snap)).eq('code',code).lt('rev',snap.rev);if(error)throw error}while(again)}catch(e){toast(schemaHint(e)?'ב-Supabase חסרות העמודות s2 ו-s3. מריצים את ה-ALTER בסוף supabase/schema.sql':'השמירה נכשלה, בודק חיבור…')}
- saving=false;flashSaved();
+ const base=st.rev||0;st.rev=base+1;let ok=false;
+ try{do{again=false;st.rev=base+1;const snap=JSON.parse(JSON.stringify(st));const{data,error}=await sb.rpc('canaan_save_game',{p_token:token,p_code:code,p_state:snap});if(error)throw error;if(data&&data.err){if(data.err!=='rev')st.rev=base;netErr(data);break}ok=true}while(again)}catch(e){st.rev=base;toast('השמירה נכשלה, בודק חיבור…')}
+ saving=false;if(ok)flashSaved();
 }
 function flashSaved(){const e=document.getElementById('saved');if(e){e.textContent='נשמר ✓';e.style.opacity=1;clearTimeout(e._t);e._t=setTimeout(()=>e.style.opacity=.55,1200)}}
-function applyRemote(ns){if(!ns||saving)return;if(!isV2(ns))return;if(!st||ns.rev>st.rev){ns=JSON.parse(JSON.stringify(ns));if(anim){queued=ns;return}st=ns;onState()}}
-function stopListen(){if(chan&&sb){sb.removeChannel(chan);chan=null}clearInterval(poll)}
+function applyRemote(ns,force){if(!ns||(saving&&!force))return;if(!isV2(ns))return;if(!st||ns.rev>st.rev||force){ns=JSON.parse(JSON.stringify(ns));if(anim&&!force){queued=ns;return}st=ns;onState()}}
+function stopListen(){clearInterval(poll);poll=null}
 function listen(){
  stopListen();
- chan=sb.channel('g-'+code).on('postgres_changes',{event:'UPDATE',schema:'public',table:TB,filter:'code=eq.'+code},pl=>applyRemote(pl.new&&pl.new.state)).subscribe();
- poll=setInterval(async()=>{if(!st||saving||document.hidden)return;try{const{data}=await sb.from(TB).select('rev').eq('code',code).maybeSingle();if(data&&data.rev>st.rev){const r=await sb.from(TB).select('state').eq('code',code).maybeSingle();if(r.data)applyRemote(r.data.state)}}catch(e){}},4000);
+ poll=setInterval(async()=>{if(!st||saving||document.hidden||!token)return;try{const{data,error}=await sb.rpc('canaan_open_game',{p_token:token,p_code:code});if(error||!data||!data.state)return;applyRemote(data.state)}catch(e){}},4000);
 }
 function onState(){
  if(mode==='net'&&role<0&&me){const r=st.pl.findIndex(p=>p.uid===me);if(r>=0)role=r}
@@ -102,7 +112,7 @@ function renderNet(){
   <form class="row" id="joinForm" style="margin-top:14px"><input id="joinCode" placeholder="קוד משחק" maxlength="5" style="flex:1;direction:ltr;text-transform:uppercase" aria-label="קוד משחק"><button>הצטרף</button></form>`);
 }
 $('#netbox').addEventListener('click',e=>{
- if(e.target.closest('[data-logout]')){me=null;joinPick=null;try{localStorage.removeItem('hk_user')}catch(x){}renderNet();return}
+ if(e.target.closest('[data-logout]')){me=null;token=null;joinPick=null;try{localStorage.removeItem('hk_user');localStorage.removeItem('hk_token')}catch(x){}renderNet();return}
  const players=e.target.closest('[data-players]');if(players){createN=+players.dataset.players;renderNet();return}
  const n=e.target.closest('[data-new]');if(n){create(+n.dataset.new,createN);return}
  const sj=e.target.closest('[data-seat-join]');if(sj){join(sj.dataset.code,+sj.dataset.seatJoin);return}
@@ -110,27 +120,23 @@ $('#netbox').addEventListener('click',e=>{
 });
 $('#netbox').addEventListener('submit',async e=>{e.preventDefault();if(e.target.id==='loginForm'){await login($('#lgName').value,$('#lgPin').value);return}const v=$('#joinCode').value;if(v)join(v)});
 async function create(seat,n){
- if(!me)return toast('צריך להתחבר קודם');
+ if(!me||!token)return toast('צריך להתחבר קודם');
  n=n===4?4:2;if(seat<0||seat>=n)return;
- try{code=genCode();const s=newGame(Math.floor(Math.random()*2**31),n);s.pl[seat].uid=me;st=s;mode='net';role=seat;seenLb=null;selHeroId=null;joinPick=null;
-  const{error}=await sb.from(TB).insert({code,...rowOf(JSON.parse(JSON.stringify(s)))});
-  if(error){toast(schemaHint(error)?'ב-Supabase חסרות העמודות s2 ו-s3. מריצים את ה-ALTER בסוף supabase/schema.sql':'לא הצלחתי לפתוח משחק');leave();return}
+ try{code=genCode();const s=newGame(Math.floor(Math.random()*2**31),n);
+  const{data,error}=await sb.rpc('canaan_create_game',{p_token:token,p_code:code,p_state:s,p_seat:seat});
+  if(error)throw error;if(netErr(data)||!data.state){code=null;return}
+  st=data.state;mode='net';role=data.seat;seenLb=null;selHeroId=null;joinPick=null;
   try{history.replaceState(null,'','#'+code)}catch(e){}enterGame();listen()}catch(e){toast('לא הצלחתי לפתוח משחק');leave()}
 }
-let reclaim=false;
 async function join(c,seat){
- reclaim=false;if(!me){pendingJoin=String(c).toUpperCase();renderNet();return toast('צריך להתחבר קודם')}
+ if(!me||!token){pendingJoin=String(c).toUpperCase();renderNet();return toast('צריך להתחבר קודם')}
  c=String(c).toUpperCase().trim();if(!/^[A-Z0-9]{5}$/.test(c))return toast('קוד לא תקין');
- try{const{data,error}=await sb.from(TB).select('state').eq('code',c).maybeSingle();if(error)throw error;if(!data)return toast('לא נמצא משחק עם הקוד הזה');
-  const s=JSON.parse(JSON.stringify(data.state));if(!isV2(s))return toast('המשחק הזה מהגרסה הישנה ולא נפתח בממשק החדש');
-  code=c;let r=s.pl.findIndex(p=>p.uid===me);
-  if(r<0){const free=s.pl.map((p,i)=>p.uid?null:i).filter(i=>i!==null);
-   if(!free.length){reclaim=true;r=-1}
-   else if(seat==null||!free.includes(seat)){if(free.length===1){seat=free[0]}else{joinPick={code:c,free};renderNet();toast('בחרו מושב פנוי');return}}
-   if(!reclaim){if(s.pl[seat].uid)return toast('המושב נתפס');s.pl[seat].uid=me;if(s.pl.every(p=>p.uid))s.status='playing';s.rev=(s.rev||0)+1;
-    const u=await sb.from(TB).update(rowOf(s)).eq('code',c);if(u.error)throw u.error;r=seat}}
-  role=r;st=s;mode='net';seenLb=st.lb&&st.lb.id;selHeroId=null;joinPick=null;
-  try{history.replaceState(null,'','#'+c)}catch(e){}enterGame();listen();if(reclaim){ovKind='reclaim';renderOv()}}catch(e){toast(schemaHint(e)?'ב-Supabase חסרות העמודות s2 ו-s3. מריצים את ה-ALTER בסוף supabase/schema.sql':'ההצטרפות נכשלה')}
+ try{const{data,error}=await sb.rpc('canaan_join_game',{p_token:token,p_code:c,p_seat:seat==null?null:seat});
+  if(error)throw error;
+  if(data&&data.err==='pick'){joinPick={code:c,free:data.free||[]};renderNet();toast('בחרו מושב פנוי');return}
+  if(netErr(data)||!data.state||!isV2(data.state))return;
+  code=c;st=data.state;mode='net';role=data.seat;seenLb=st.lb&&st.lb.id;selHeroId=null;joinPick=null;
+  try{history.replaceState(null,'','#'+c)}catch(e){}enterGame();listen()}catch(e){toast('ההצטרפות נכשלה')}
 }
 function enterGame(){lastTurnKey=st.day+':'+st.turn;lastCenter='';$('#lobby').hidden=true;$('#game').hidden=false;ovKind=null;preview=null;lastTurnMine=myTurn();render();pump()}
 function leave(){stopListen();try{history.replaceState(null,'',location.pathname)}catch(e){}st=null;mode=null;joinPick=null;$('#game').hidden=true;$('#bov').hidden=true;$('#ov').hidden=true;$('#lobby').hidden=false;checkHot();renderNet()}
@@ -279,9 +285,6 @@ function renderOv(){
   <div class="cards" style="margin-top:8px"><div class="card"><h3>אבדות ${esc(lb.An)}</h3><ul>${L(lb.la)}</ul></div><div class="card"><h3>אבדות ${esc(lb.Dn)}</h3><ul>${L(lb.ld)}</ul></div></div>
   ${!won&&iAmA?'<p class="mute">הגיבור הובס. אם לא נשאר אף גיבור, אחד חדש מגיע לעיר בתחילת התור.</p>':''}<button class="gold" id="ovOk" style="margin-top:12px">המשך</button>`;
   $('#ovOk').onclick=()=>{seenLb=lb.id;renderOv()};return}
- if(ovKind==='reclaim'&&st){ov.hidden=false;const seats=st.pl.map((P,i)=>`<button class="${teamOf(i)?'phi':'isr'}" data-seat="${i}">אני ${esc(seatLabel(i))}${P.uid?' ('+esc(nameOf(P.uid))+')':''}</button>`).join('');
-  $('#sheet').innerHTML=`<h2>חזרתם למשחק?</h2><p>המושבים במשחק הזה תפוסים. אם עברת מחשב או דפדפן, בחר את המושב שלך כדי להמשיך. אחרת אפשר רק לצפות.</p><div class="row">${seats}<button class="ghost" data-seat="-1">רק לצפות</button></div>`;
-  $('#sheet').querySelectorAll('[data-seat]').forEach(b=>b.onclick=()=>{const k=+b.dataset.seat;ovKind=null;if(k>=0){st.pl[k].uid=me;role=k;lastTurnMine=myTurn();save()}render()});return}
  if(ovKind==='castle'&&st){ov.hidden=false;castleHtml();return}
  ov.hidden=true;
 }
@@ -373,16 +376,16 @@ async function login(name,pin){
  name=String(name).trim().toLowerCase();if(name.length<2)return toast('כינוי של 2 תווים לפחות');if(!/^[0-9]{4,8}$/.test(pin))return toast('קוד סודי: 4 עד 8 ספרות');
  if(!sb)return toast('אין חיבור לשרת');
  try{const{data,error}=await sb.rpc('canaan_login',{p_name:name,p_pin:pin});if(error)throw error;
-  if(data==='wrong')return toast('קוד שגוי לכינוי הזה. אם זה לא החשבון שלך, בחר כינוי אחר');if(data!=='ok'&&data!=='created')return toast('פרטים לא תקינים');
-  me='n:'+name;try{localStorage.setItem('hk_user',name)}catch(x){}toast(data==='created'?'נוצר חשבון. ברוך הבא, '+name:'ברוך שובך, '+name);renderNet();loadLobby();
+  const m=String(data||'').match(/^(ok|created):([0-9a-f]{48})$/);
+  if(data==='wrong')return toast('קוד שגוי לכינוי הזה. אם זה לא החשבון שלך, בחר כינוי אחר');if(!m)return toast('פרטים לא תקינים');
+  token=m[2];me='n:'+name;try{localStorage.setItem('hk_user',name);localStorage.setItem('hk_token',token)}catch(x){}toast(m[1]==='created'?'נוצר חשבון. ברוך הבא, '+name:'ברוך שובך, '+name);renderNet();loadLobby();
   if(pendingJoin){const c=pendingJoin;pendingJoin=null;join(c)}}catch(x){toast('ההתחברות נכשלה')}
 }
-async function loadLobby(){if(!sb||st||!me)return;try{const since=new Date(Date.now()-30*864e5).toISOString();
- let q=await sb.from(TB).select('code,status,s0,s1,s2,s3,updated_at,n:state->n').in('status',['waiting','playing']).gt('updated_at',since).order('updated_at',{ascending:false}).limit(40);
- if(q.error)q=await sb.from(TB).select('code,status,s0,s1,s2,s3,updated_at').in('status',['waiting','playing']).gt('updated_at',since).order('updated_at',{ascending:false}).limit(40);
- if(q.error)q=await sb.from(TB).select('code,status,s0,s1,updated_at').in('status',['waiting','playing']).gt('updated_at',since).order('updated_at',{ascending:false}).limit(40);
- lobbyDocs=q.error?(lobbyDocs||[]):(q.data||[]).map(d=>({id:d.code,status:d.status,s0:d.s0||'',s1:d.s1||'',s2:d.s2||'',s3:d.s3||'',n:+d.n===4?4:2}))}catch(e){lobbyDocs=lobbyDocs||[]}if(!st)renderNet()}
-try{const n=localStorage.getItem('hk_user');me=n?'n:'+n:null}catch(e){me=null}
+async function loadLobby(){if(!sb||st||!me||!token)return;try{
+ const{data,error}=await sb.rpc('canaan_list_games',{p_token:token});if(error)throw error;
+ if(data&&data.err){lobbyDocs=lobbyDocs||[];if(!st)renderNet();return}
+ lobbyDocs=Array.isArray(data)?data.map(d=>({id:d.id,status:d.status,s0:d.s0||'',s1:d.s1||'',s2:d.s2||'',s3:d.s3||'',n:+d.n===4?4:2})):[]}catch(e){lobbyDocs=lobbyDocs||[]}if(!st)renderNet()}
+try{const n=localStorage.getItem('hk_user');token=localStorage.getItem('hk_token');me=n&&token?'n:'+n:null;if(!token)me=null}catch(e){me=null;token=null}
 try{if(window.supabase)sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:false}})}catch(e){sb=null}
 renderNet();if(sb){loadLobby();lobbyTimer=setInterval(()=>{if(!st&&!document.hidden)loadLobby()},5000);
  const h=location.hash.slice(1).toUpperCase();if(/^[A-Z0-9]{5}$/.test(h)){if(me)join(h);else{pendingJoin=h;toast('התחבר כדי להצטרף למשחק '+h)}}}
