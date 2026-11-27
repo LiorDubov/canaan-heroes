@@ -6,6 +6,8 @@ create table if not exists public.canaan_games (
   status text not null default 'waiting' check (status in ('waiting','playing','over')),
   s0 text not null default '' check (length(s0) <= 64),
   s1 text not null default '' check (length(s1) <= 64),
+  s2 text not null default '' check (length(s2) <= 64),
+  s3 text not null default '' check (length(s3) <= 64),
   rev integer not null default 0,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
@@ -41,6 +43,6 @@ end $$;
 revoke all on function public.canaan_login(text, text) from public;
 grant execute on function public.canaan_login(text, text) to anon, authenticated;
 
--- NEEDED FOR 2v2 (task 1, not applied yet):
--- alter table public.canaan_games add column if not exists s2 text not null default '' check (length(s2) <= 64);
--- alter table public.canaan_games add column if not exists s3 text not null default '' check (length(s3) <= 64);
+-- Existing databases (the CREATE above does not alter a table that already exists):
+alter table public.canaan_games add column if not exists s2 text not null default '' check (length(s2) <= 64);
+alter table public.canaan_games add column if not exists s3 text not null default '' check (length(s3) <= 64);
