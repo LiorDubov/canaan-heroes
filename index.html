@@ -26,7 +26,8 @@
   <p style="max-width:62ch">בני ישראל מול הפלשתים, אחד על אחד או שניים על שניים. לכל שחקן עד שלושה גיבורים, עיר, פונדק, מכרות וקרבות בתורות. מי שמפיל את כל ערי היריב מנצח.</p>
   <div class="cards">
     <div class="card"><h2>משחק ברשת</h2><div id="netbox"><p class="mute">מתחבר…</p></div></div>
-    <div class="card"><h2>על מחשב אחד</h2><p>כולם מול אותו מסך, כל אחד בתורו. עובד תמיד, גם בלי חיבור.</p><div class="row"><button id="hot2" class="gold">1 נגד 1</button><button id="hot4">2 נגד 2</button><button id="hotResume" class="ghost" hidden>המשך משחק מקומי</button></div></div>
+    <div class="card"><h2>על מחשב אחד</h2><p>כולם מול אותו מסך, כל אחד בתורו. עובד תמיד, גם בלי חיבור.</p><div class="row"><button id="hot2" class="gold">1 נגד 1</button><button id="hot4">2 נגד 2</button><button id="hotResume" class="ghost" hidden>המשך משחק מקומי</button></div>
+      <fieldset class="cpu"><legend>מי משחק נגדך?</legend><label><input type="checkbox" id="cpu1"> פלשתים 1 · מחשב</label><label><input type="checkbox" id="cpu2"> בני ישראל 2 · מחשב <small>(2 נגד 2)</small></label><label><input type="checkbox" id="cpu3"> פלשתים 2 · מחשב <small>(2 נגד 2)</small></label></fieldset></div>
   </div>
   <div class="card" style="margin-top:16px"><h3>איך משחקים</h3>
     <p style="margin:0">לוחצים על גיבור כדי לבחור אותו, ואז על משבצת כדי לראות מסלול. לחיצה שנייה מזיזה אותו. דורכים על מכרות כדי לכבוש אותם ועל ערמות כדי לאסוף. בטירה בונים מבנה אחד ביום, מגייסים חיילים, ובפונדק שוכרים גיבור. בקרב לוחצים על משבצת מסומנת כדי לזוז ועל אויב כדי לתקוף.</p></div>
@@ -34,7 +35,8 @@
 
 <section id="game" hidden>
   <div class="bar"><h1>גיבורי כנען</h1><div class="res" id="res"></div><div class="turn" id="turn"></div><span id="saved" class="chip" style="opacity:.55;transition:opacity .3s">נשמר ✓</span><button id="muteBtn" class="ghost sm" style="color:#f6ead2;border-color:rgba(255,255,255,.3)">קול: פועל</button><button id="lobbyBtn" class="ghost sm" style="color:#f6ead2;border-color:rgba(255,255,255,.3)">לובי</button></div>
-  <div class="play"><div class="mapcol"><div class="zoombar"><button type="button" id="zoomOut" class="sm zoombtn" aria-label="הקטן מפה">−</button><button type="button" id="zoomIn" class="sm zoombtn" aria-label="הגדל מפה">+</button></div><div class="mapwrap" id="mapwrap" dir="ltr"><canvas id="map"></canvas></div></div><aside id="side"></aside></div>
+  <div class="play"><div class="mapcol"><div class="zoombar"><button type="button" id="zoomOut" class="sm zoombtn" aria-label="הקטן מפה">−</button><button type="button" id="zoomIn" class="sm zoombtn" aria-label="הגדל מפה">+</button></div><div class="mapwrap" id="mapwrap" dir="ltr"><canvas id="map"></canvas></div></div><aside id="sidecol"><div class="drawer-h"><button type="button" id="drawerBtn" class="ghost sm" aria-expanded="false">▲ הגיבור, הצבא והעיר</button><button type="button" id="drawerEnd" class="gold sm">סיים תור</button></div><div id="side"></div>
+    <div id="chat" class="box" hidden><h3>צ׳אט</h3><ul id="chatLog" class="chatlog" aria-live="polite"></ul><form id="chatForm" class="row"><input id="chatIn" maxlength="200" placeholder="הודעה לשחקנים" aria-label="הודעה לשחקנים" autocomplete="off" style="flex:1"><button class="sm">שלח</button></form></div></aside></div>
 </section>
 
 <div id="ov" class="ov" hidden><div class="sheet" id="sheet"></div></div>

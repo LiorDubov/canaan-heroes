@@ -210,6 +210,8 @@ begin
     end if;
     if new_uid is distinct from old_uid then return jsonb_build_object('err','seats'); end if;
   end loop;
+  -- chat is owned by the server (canaan_chat), so a move never overwrites a new message
+  p_state := jsonb_set(p_state, '{chat}', coalesce(g.state->'chat', '[]'::jsonb), true);
   update canaan_games set
     state = p_state,
     status = p_state->>'status',
@@ -221,3 +223,33 @@ begin
 end $$;
 revoke all on function public.canaan_save_game(text, text, jsonb) from public;
 grant execute on function public.canaan_save_game(text, text, jsonb) to anon, authenticated;
+
+-- In-game chat. Appends to state.chat (last 50) without bumping rev, so it never conflicts with moves.
+create or replace function public.canaan_chat(p_token text, p_code text, p_msg text)
+returns jsonb language plpgsql security definer set search_path = public, extensions as $$
+declare
+  uid text := public.canaan_uid(p_token);
+  g public.canaan_games%rowtype;
+  msg text := btrim(regexp_replace(coalesce(p_msg, ''), '[[:cntrl:]]', ' ', 'g'));
+  seat int; chat jsonb;
+begin
+  if uid is null then return jsonb_build_object('err','auth'); end if;
+  if p_code !~ '^[A-Z0-9]{5}$' then return jsonb_build_object('err','bad_code'); end if;
+  if char_length(msg) < 1 then return jsonb_build_object('err','empty'); end if;
+  msg := left(msg, 200);
+  select * into g from canaan_games where code = p_code for update;
+  if not found then return jsonb_build_object('err','missing'); end if;
+  if uid not in (g.s0, g.s1, g.s2, g.s3) then return jsonb_build_object('err','forbidden'); end if;
+  seat := case uid when g.s0 then 0 when g.s1 then 1 when g.s2 then 2 else 3 end;
+  chat := coalesce(g.state->'chat', '[]'::jsonb) || jsonb_build_array(jsonb_build_object(
+    'u', uid, 'p', seat, 'm', msg, 't', (extract(epoch from now()) * 1000)::bigint));
+  if jsonb_array_length(chat) > 50 then
+    select coalesce(jsonb_agg(e order by i), '[]'::jsonb) into chat
+    from jsonb_array_elements(chat) with ordinality as x(e, i)
+    where i > jsonb_array_length(chat) - 50;
+  end if;
+  update canaan_games set state = jsonb_set(state, '{chat}', chat, true), updated_at = now() where code = p_code;
+  return jsonb_build_object('chat', chat);
+end $$;
+revoke all on function public.canaan_chat(text, text, text) from public;
+grant execute on function public.canaan_chat(text, text, text) to anon, authenticated;
