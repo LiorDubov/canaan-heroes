@@ -197,7 +197,7 @@ function renderTop(){
  if(mode==='net'&&'Notification'in window&&Notification.permission==='default')t+=' <button class="sm gold" id="notifBtn">🔔 הודיעו לי כשתורי</button>';
  $('#turn').innerHTML=t;if($('#notifBtn'))$('#notifBtn').onclick=()=>{try{Notification.requestPermission().then(p=>{toast(p==='granted'?'נשלח התראה כשיגיע תורך':'ההתראות חסומות בדפדפן');renderTop()})}catch(e){}};if($('#copyInv'))$('#copyInv').onclick=()=>{const url=location.origin+location.pathname+'#'+code;navigator.clipboard.writeText(url).then(()=>toast('הלינק הועתק, שלח לחבר בוואטסאפ'),()=>toast(url))};
 }
-function crest(col){return`<svg class="crest" viewBox="0 0 46 52"><path d="M3 3 H43 V24 C43 38 32 46 23 50 C14 46 3 38 3 24Z" fill="${col}" stroke="#2a1d10" stroke-width="2"/><path d="M12 14 H34 M23 8 V40" stroke="#f7efdc" stroke-width="4" opacity=".85"/></svg>`}
+function crest(col,team){return`<svg class="crest" viewBox="0 0 46 52"><path d="M3 3 H43 V24 C43 38 32 46 23 50 C14 46 3 38 3 24Z" fill="${col}" stroke="#2a1d10" stroke-width="2"/>${team===1?'<path d="M23 9 L36 34 H10Z" fill="#f7efdc" opacity=".85"/>':'<g stroke="#f7efdc" stroke-width="2.6" fill="none" stroke-linecap="round" opacity=".92"><path d="M23 10 V38 M15 38 H31 M23 32 Q23 32 23 32"/><path d="M23 32 Q17 32 17 20 M23 32 Q11 32 11 18 M23 32 Q29 32 29 20 M23 32 Q35 32 35 18"/></g><g fill="#f7efdc"><circle cx="23" cy="8" r="1.8"/><circle cx="17" cy="18" r="1.6"/><circle cx="11" cy="16" r="1.6"/><circle cx="29" cy="18" r="1.6"/><circle cx="35" cy="16" r="1.6"/></g>'}</svg>`}
 function renderSide(){
  const p=actor(),P=st.pl[p],F=FAC[teamOf(p)],can=myTurn(),h=selectedHero();
  const heroes=P.heroes.length?P.heroes.map(x=>`<button type="button" class="herorow${h&&x.id===h.id?' on':''}" data-hero="${x.id}"><span><b>${esc(x.nm)}</b> <small>רמה ${x.lvl}</small></span><span>צעדים ${x.mp}/${hMP(x)}</span></button>`).join(''):'<p class="mute" style="margin:0">אין גיבור. בתחילת התור יגיע אחד, או ששוכרים בפונדק.</p>';
@@ -211,7 +211,7 @@ function renderSide(){
  const others=st.pl.map((Q,q)=>{if(q===p)return'';const hidden=FG&&teamOf(q)!==FG.team;const hs=hidden?(Q.heroes.length?Q.heroes.length+' גיבורים · הצבא מוסתר בערפל':''):Q.heroes.map(x=>esc(x.nm)+' · ר'+x.lvl+' · '+x.army.reduce((t,a)=>t+a.n,0)+' חיילים').join('<br>')||'בלי גיבור';
   return `<div style="margin-top:6px"><small style="color:${FAC[teamOf(q)].col}">${esc(seatLabel(q))}</small> ${mode==='net'?'<b>'+esc(nameOf(Q.uid))+'</b>':Q.ai?'<b>מחשב</b>':''}<br><small>${hs}${Q.alive?'':' · הובס'}</small></div>`}).join('');
  $('#side').innerHTML=`<div class="box" style="--c:${F.col}">
-  <div class="hcard">${crest(F.col)}<div><h3 style="margin:0">${esc(h?h.nm:townName(p))}</h3><small>${esc(seatLabel(p))}${h?' · רמה '+h.lvl:''}</small></div></div>
+  <div class="hcard">${crest(F.col,teamOf(p))}<div><h3 style="margin:0">${esc(h?h.nm:townName(p))}</h3><small>${esc(seatLabel(p))}${h?' · רמה '+h.lvl:''}</small></div></div>
   ${h?`<p style="margin:10px 0 0">התקפה <b>${hAtk(h)}</b> · הגנה <b>${hDef(h)}</b></p>${arts?`<div class="arts">${arts}</div>`:''}${sks?`<div class="arts">${sks}</div>`:''}${pkB}${dwB}
   <small>צעדים ${h.mp}/${hMP(h)}</small><div class="meter"><i style="width:${Math.max(0,Math.min(100,h.mp/hMP(h)*100))}%"></i></div>
   <small>מאנה ${h.mana}/${hMana(h)}</small><div class="meter" style="--c:#7a5bc4"><i style="width:${Math.min(100,h.mana/hMana(h)*100)}%"></i></div>
@@ -385,7 +385,7 @@ function aiPump(){
 function renderOv(){$('#sheet').classList.remove('town');
  const ov=$('#ov'),sh=$('#sheet');
  if(st&&st.status==='over'){ov.hidden=false;const w=st.winner,fn=w>=0?FAC[w]:null;
-  sh.innerHTML=`<div style="text-align:center;padding:10px">${fn?crest(fn.col).replace('class="crest"','class="crest" style="width:90px;height:100px"'):''}<h1>${fn?esc(fn.n)+' ניצחו!':'המשחק נגמר'}</h1><p>ביום ${st.day}.</p><button class="gold" id="ovLobby">חזרה ללובי</button></div>`;
+  sh.innerHTML=`<div style="text-align:center;padding:10px">${fn?crest(fn.col,w).replace('class="crest"','class="crest" style="width:90px;height:100px"'):''}<h1>${fn?esc(fn.n)+' ניצחו!':'המשחק נגמר'}</h1><p>ביום ${st.day}.</p><button class="gold" id="ovLobby">חזרה ללובי</button></div>`;
   $('#ovLobby').onclick=()=>{try{if(mode==='hot')localStorage.removeItem('hk_hot')}catch(e){}leave()};return}
  const lb=st&&st.lb;const humanP=q=>q>=0&&st.pl[q]&&!st.pl[q].ai;const involved=lb&&(mode==='hot'?(humanP(lb.A)||humanP(lb.Dp)):(lb.A===role||lb.Dp===role));
  if(lb&&lb.id!==seenLb&&!involved&&mode==='hot'&&!st.bt&&!BA)seenLb=lb.id;
@@ -514,7 +514,7 @@ function castleHtml(){
  const p=actor(),P=st.pl[p],F=FAC[teamOf(p)],can=myTurn();
  if(!townBuildings(p).some(b=>b.key===townView))townView='hall';
  $('#sheet').classList.add('town');
- $('#sheet').innerHTML=`<div class="bhead"><div class="hcard">${crest(F.col)}<div><h2 style="margin:0">${esc(townName(p))}</h2><div class="rrow">${resChips(P)}</div></div></div><button class="ghost sm" id="ovClose">סגור</button></div>
+ $('#sheet').innerHTML=`<div class="bhead"><div class="hcard">${crest(F.col,teamOf(p))}<div><h2 style="margin:0">${esc(townName(p))}</h2><div class="rrow">${resChips(P)}</div></div></div><button class="ghost sm" id="ovClose">סגור</button></div>
  ${can?'':'<p class="mute" style="margin:4px 0">אפשר להסתכל, אבל לבנות, לגייס ולסחור רק בתור שלך.</p>'}
  <div class="townwrap">${townSVG(p)}</div><div class="tpanel" id="tpanel">${townPanel(p)}</div>`;
  {const tw=$('#sheet').querySelector('.townwrap');if(tw&&tw.scrollWidth>tw.clientWidth&&!tw._c){tw.scrollLeft=(tw.scrollWidth-tw.clientWidth)/2*(getComputedStyle(tw).direction==='rtl'?-1:1)}}
