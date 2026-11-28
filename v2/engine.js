@@ -6,41 +6,59 @@ const SIZES={s:{W:24,H:16,n:'קטנה'},m:{W:32,H:22,n:'בינונית'},l:{W:42
 const MAPT={mix:{n:'מעורבת',s:6,f:8,h:5,w:4,m:5},desert:{n:'מדבר',s:15,f:2,h:5,w:2,m:4},hills:{n:'הרים וגבעות',s:4,f:5,h:11,w:3,m:9},forest:{n:'יערות',s:3,f:16,h:4,w:5,m:3}};
 const U={
  i1:{n:'קלעים',s:'קלע',hp:6,a:3,d:2,mn:1,mx:2,sp:5,r:1,c:40,g:12,vs:{p6:2},note:'כמו דוד מול גוליית'},
- i2:{n:'נושאי חנית',s:'חנית',hp:12,a:5,d:6,mn:2,mx:3,sp:4,c:80,g:8,vs:{p3:1.5,p5:1.5}},
+ i2:{n:'נושאי חנית',ab:['anti','ret2'],s:'חנית',hp:12,a:5,d:6,mn:2,mx:3,sp:4,c:80,g:8,vs:{p3:1.5,p5:1.5}},
  i3:{n:'קשתי בנימין',s:'קשת',hp:14,a:7,d:4,mn:3,mx:5,sp:5,r:1,c:150,g:5,vs:{p1:1.5,p2:1.5}},
  i4:{n:'כהנים עם שופר',s:'כהנים',hp:12,a:2,d:5,mn:1,mx:2,sp:4,c:140,g:4,mor:1,vs:{}},
- i5:{n:'פרשי גמלים',s:'גמלים',hp:35,a:11,d:10,mn:6,mx:9,sp:7,c:350,g:3,vs:{p2:1.5,p4:1.5}},
- i6:{n:'שמשון',s:'שמשון',hp:160,a:20,d:16,mn:25,mx:35,sp:7,c:2500,g:1,vs:{p6:1.5,p5:1.3}},
+ i5:{n:'פרשי גמלים',ab:['charge'],s:'גמלים',hp:35,a:11,d:10,mn:6,mx:9,sp:7,c:350,g:3,vs:{p2:1.5,p4:1.5}},
+ i6:{n:'שמשון',ab:['sweep'],s:'שמשון',hp:160,a:20,d:16,mn:25,mx:35,sp:7,c:2500,g:1,vs:{p6:1.5,p5:1.3}},
  p1:{n:'רגלים פלשתים',s:'רגלי',hp:8,a:4,d:3,mn:1,mx:3,sp:5,c:45,g:12,vs:{i4:1.5,i1:1.3}},
  p2:{n:'קשתים פלשתים',s:'קשת',hp:10,a:5,d:3,mn:2,mx:4,sp:4,r:1,c:90,g:8,vs:{i2:1.5,i1:1.3}},
- p3:{n:'לוחמי נוצות',s:'נוצות',hp:18,a:8,d:7,mn:3,mx:6,sp:5,c:160,g:5,vs:{i5:1.5}},
+ p3:{n:'לוחמי נוצות',ab:['noret'],s:'נוצות',hp:18,a:8,d:7,mn:3,mx:6,sp:5,c:160,g:5,vs:{i5:1.5}},
  p4:{n:'כוהני דגון',s:'כוהנים',hp:12,a:3,d:4,mn:1,mx:2,sp:4,c:140,g:4,mor:1,vs:{}},
- p5:{n:'רוכבי גמלים',s:'גמלים',hp:40,a:12,d:9,mn:7,mx:10,sp:8,c:380,g:3,vs:{i1:1.5,i3:1.5}},
- p6:{n:'ענקי גת',s:'ענק',hp:180,a:19,d:18,mn:28,mx:36,sp:4,c:2600,g:1,vs:{i2:1.5,i5:1.3}},
- m1:{n:'זאבים',s:'זאבים',hp:8,a:5,d:3,mn:2,mx:3,sp:7,c:70,g:8,vs:{}},
+ p5:{n:'רוכבי גמלים',ab:['charge'],s:'גמלים',hp:40,a:12,d:9,mn:7,mx:10,sp:8,c:380,g:3,vs:{i1:1.5,i3:1.5}},
+ p6:{n:'ענקי גת',ab:['pierce'],s:'ענק',hp:180,a:19,d:18,mn:28,mx:36,sp:4,c:2600,g:1,vs:{i2:1.5,i5:1.3}},
+ m1:{n:'זאבים',ab:['dbl'],s:'זאבים',hp:8,a:5,d:3,mn:2,mx:3,sp:7,c:70,g:8,vs:{}},
  m2:{n:'שודדים',s:'שודדים',hp:12,a:6,d:5,mn:2,mx:4,sp:5,c:110,g:6,vs:{}},
- m3:{n:'דובים',s:'דובים',hp:30,a:9,d:9,mn:4,mx:7,sp:5,c:260,g:3,vs:{}},
- m4:{n:'אריות',s:'אריות',hp:45,a:13,d:11,mn:7,mx:11,sp:8,c:420,g:2,vs:{}}
+ m3:{n:'דובים',ab:['retAll'],s:'דובים',hp:30,a:9,d:9,mn:4,mx:7,sp:5,c:260,g:3,vs:{}},
+ m4:{n:'אריות',ab:['noret'],s:'אריות',hp:45,a:13,d:11,mn:7,mx:11,sp:8,c:420,g:2,vs:{}}
 };
 /* upgraded units: key + 'u' (i1u, p3u...) */
 const UPN={i1:'קלעי דוד',i2:'שלוש מאות גדעון',i3:'קשתי בנימין המובחרים',i4:'הכהנים הגדולים',i5:'פרשי המלך',i6:'שמשון הנזיר',p1:'משמר הסרנים',p2:'קשתי פלשת המובחרים',p3:'לוחמי הים',p4:'הכוהנים הגדולים של דגון',p5:'רוכבי הגמלים המשוריינים',p6:'ענקי גת המשוריינים'};
-for(const k in UPN){const b=U[k];U[k+'u']={...b,n:UPN[k],hp:Math.round(b.hp*1.25),a:b.a+2,d:b.d+2,mn:Math.ceil(b.mn*1.2),mx:Math.ceil(b.mx*1.25),sp:b.sp+1,c:Math.round(b.c*1.45/5)*5,base:k,up:1}}
+for(const k in UPN){const b=U[k];U[k+'u']={...b,ab:[...(b.ab||[]),...(k==='i3'||k==='p2'?['dbl']:[])],n:UPN[k],hp:Math.round(b.hp*1.25),a:b.a+2,d:b.d+2,mn:Math.ceil(b.mn*1.2),mx:Math.ceil(b.mx*1.25),sp:b.sp+1,c:Math.round(b.c*1.45/5)*5,base:k,up:1}}
+/* creature abilities (like the specials of Heroes 3 creatures) */
+const ABN={dbl:'מכה כפולה',noret:'האויב לא מחזיר מכה',sweep:'פוגע בכל האויבים שסביבו',charge:'הסתערות: +6% נזק לכל משבצת בדרך',anti:'חסין להסתערות',ret2:'מחזיר מכה פעמיים בסיבוב',retAll:'מחזיר מכה על כל התקפה',pierce:'מתעלם מ-40% מההגנה'};
+const hasAb=(u,a)=>!!(U[u]&&U[u].ab&&U[u].ab.includes(a));
 const baseOf=u=>U[u]&&U[u].base||u;
 const vsOf=(u,e)=>{const v=U[u].vs||{};return v[e]||v[baseOf(e)]||1};
 const UPC=[{g:700,b:3},{g:1200,m:5},{g:2000,m:5,b:5},{g:2400,h:8},{g:4000,m:10,b:10},{g:8000,h:12,b:15}];
 /* hero skills: one choice of two at every level-up, max 3 levels each, max 5 skills */
 const SK={archery:{n:'קשתות',d:'+15% נזק ירי'},offense:{n:'התקפה',d:'+10% נזק בקרב צמוד'},armor:{n:'שריון',d:'-7% נזק שהצבא סופג'},logistics:{n:'מסעות',d:'+3 צעדים ביום'},
- leader:{n:'מנהיגות',d:'+6% סיכוי למורל'},estates:{n:'נחלות',d:'+150 זהב ביום'},scout:{n:'ריגול',d:'+2 טווח ראייה'},wisdom:{n:'חוכמה',d:'+10 מאנה ו-+2 התחדשות ביום'}};
+ leader:{n:'מנהיגות',d:'+6% סיכוי למורל'},estates:{n:'נחלות',d:'+150 זהב ביום'},scout:{n:'ריגול',d:'+2 טווח ראייה'},wisdom:{n:'חוכמה',d:'+10 מאנה ו-+2 התחדשות ביום'},
+ luck:{n:'מזל',d:'+8% סיכוי למכת מזל (נזק כפול)'},diplo:{n:'מדיניות',d:'כניעה זולה ב-25% בקרב'}};
 const skl=(h,k)=>(h&&h.sk&&h.sk[k])||0;
 /* spell book: 3 per side, cost mana, one spell per hero per round */
 const SPL={sun:{n:'השמש עומדת',t:0,c:8,d:'היחידה הנוכחית פועלת פעם נוספת'},jericho:{n:'חומות יריחו',t:0,c:10,d:'במצור, כשאתה התוקף: השער והחומה שלידו נופלים מיד'},bless:{n:'ברכת כהנים',t:0,c:6,d:'מרפא את היחידה הפצועה ביותר שלך ומקים נופלים'},
- curse:{n:'קללת דגון',t:1,c:7,d:'היחידה החזקה של האויב עושה 30% פחות נזק'},plague:{n:'מגפה',t:1,c:12,d:'פוגעת בכל יחידות האויב'},dbless:{n:'ברכת דגון',t:1,c:6,d:'מרפאת את היחידה הפצועה ביותר שלך ומקימה נופלים'}};
+ curse:{n:'קללת דגון',t:1,c:7,d:'היחידה החזקה של האויב עושה 30% פחות נזק'},plague:{n:'מגפה',t:1,c:12,d:'פוגעת בכל יחידות האויב'},dbless:{n:'ברכת דגון',t:1,c:6,d:'מרפאת את היחידה הפצועה ביותר שלך ומקימה נופלים'},
+ fire:{n:'אש מן השמים',t:0,c:9,d:'פוגעת קשה ביחידה החזקה של האויב'},net:{n:'רשת דגון',t:1,c:8,d:'היחידה החזקה של האויב מפסידה את התור הבא שלה'}};
 const FAC=[
  {k:'i',n:'בני ישראל',col:'#2f5fb3',spell:'הנחת תפילין',dfn:'קידוש',towns:['חברון','בית לחם'],heroes:['דוד','יונתן','גדעון','דבורה','יואב','ברק'],atk:2,def:1},
  {k:'p',n:'פלשתים',col:'#b3342b',spell:'קורבן לדגון',dfn:'ניסוך יין',towns:['גת','עקרון'],heroes:['אכיש מלך גת','סרן עקרון','פיכול','סרן אשקלון','דלילה','סרן עזה'],atk:1,def:2}
 ];
+/* hero specialties (every hero has one, like in Heroes 3) */
+const SPEC={'דוד':{t:'u',u:'i1'},'יונתן':{t:'u',u:'i3'},'גדעון':{t:'u',u:'i2'},'דבורה':{t:'spell'},'יואב':{t:'lead'},'ברק':{t:'u',u:'i5'},
+ 'אכיש מלך גת':{t:'gold'},'סרן עקרון':{t:'u',u:'p1'},'פיכול':{t:'u',u:'p5'},'סרן אשקלון':{t:'u',u:'p2'},'דלילה':{t:'spell'},'סרן עזה':{t:'u',u:'p6'}};
+const specOf=nm=>SPEC[nm]||null;
+function specTxt(nm){const s=specOf(nm);if(!s)return'';if(s.t==='u')return U[s.u].n+': +1 התקפה והגנה, ועוד +1 כל 3 רמות';if(s.t==='gold')return'+350 זהב ביום';if(s.t==='spell')return'לחשים חזקים ב-50%';if(s.t==='lead')return'+10% סיכוי למורל';return''}
+const specB=(sd,u)=>{const s=sd&&sd.spec;return s&&s.t==='u'&&baseOf(u)===s.u?1+Math.floor((sd.lvl||1)/3):0};
 const DWC=[null,{g:500,m:5},{g:1200,m:5,b:5},{g:1500,h:8},{g:2500,m:10,b:10},{g:6000,h:10,b:15}];
 const DWN={i:['מכלאת הרועים','בית הנשק','מטווח בנימין','משכן הכהנים','חאן הגמלים','בית שמשון'],p:['מחנה הרגלים','המטווח','אוהל הנוצות','מקדש דגון','חאן הגמלים','מגדל הענקים']};
+/* fort: more weekly growth and a stronger tower in a siege. smithy: sells war machines to a hero in town */
+const FORTC=[null,{g:3000,b:10},{g:6000,b:15,h:5}],FORTN=['','מבצר','מצודה'],SMC={g:1000,b:5};
+const WM={bal:{n:'בליסטרה',c:1500,d:'יורה בכל סיבוב ביחידת אויב'},tent:{n:'אוהל מרפא',c:1000,d:'מרפא בכל סיבוב את היחידה הפצועה'}};
+/* week events, rolled when a new week starts */
+const WEV={grow:{n:'שבוע ה'},plenty:{n:'שבע השנים הטובות',d:'+5 חלב, דבש וארד לכל שחקן'},famine:{n:'שבוע הבצורת',d:'רק חצי מהחיילים החדשים מגיעים'},beasts:{n:'שבוע החיות',d:'המפלצות במפה גדלות ב-25%'},gold:{n:'שבוע המס',d:'+1000 זהב לכל שחקן'},quiet:{n:'שבוע שקט',d:'אין אירוע מיוחד'}};
+const WKN=['הרועים','החניתות','הקשתות','הכהנים','הגמלים','הגיבורים'];
+const wevTxt=w=>!w?'':w.k==='grow'?'שבוע '+WKN[w.i]+': פי 2 חיילים חדשים בדרגה '+(w.i+1):WEV[w.k].n+': '+WEV[w.k].d;
 const HALL=[{inc:500,n:'כפר'},{inc:1000,n:'עיר',c:{g:2000,m:5,b:5}},{inc:2000,n:'עיר מלוכה',c:{g:5000,h:8,b:10}}];
 /* player p: team p%2 (0 Israel, 1 Philistines). p1 is mirror of p0, p3 mirror of p2 */
 let CAST=[[3,H-5],[W-4,4],[3,4],[W-4,H-5]];
@@ -48,10 +66,12 @@ function setDims(w,h){W=w;H=h;CAST=[[3,H-5],[W-4,4],[3,4],[W-4,H-5]]}
 const RN={g:'זהב',m:'חלב',h:'דבש',b:'ארד'},RES=['g','m','h','b'];
 const MINEN={g:'מכרה זהב',m:'דיר עיזים',h:'כוורת',b:'מכרה ארד'};
 const MINC={g:400,m:2,h:2,b:2};
-const ART={sling:{n:'קלע דוד',atk:2},shield:{n:'מגן ארד',def:2},boots:{n:'נעלי מדבר',mp:4},horn:{n:'קרן שמן',atk:1,def:1}};
-const artTxt=a=>{const A=ART[a],t=[];if(A.atk)t.push('+'+A.atk+' התקפה');if(A.def)t.push('+'+A.def+' הגנה');if(A.mp)t.push('+'+A.mp+' צעדים');return t.join(', ')};
+const ART={sling:{n:'קלע דוד',atk:2},shield:{n:'מגן ארד',def:2},boots:{n:'נעלי מדבר',mp:4},horn:{n:'קרן שמן',atk:1,def:1},
+ sword:{n:'חרב גוליית',atk:4,far:1},mail:{n:'שריון קשקשים',def:3,far:1},harp:{n:'כינור דוד',mor:1},urim:{n:'אורים ותומים',luck:1},staff:{n:'מטה אהרן',mana:10},crown:{n:'כתר מלכם',atk:2,def:2,luck:1,bank:1}};
+const artTxt=a=>{const A=ART[a],t=[];if(A.atk)t.push('+'+A.atk+' התקפה');if(A.def)t.push('+'+A.def+' הגנה');if(A.mp)t.push('+'+A.mp+' צעדים');if(A.mor)t.push('+'+(A.mor*6)+'% מורל');if(A.luck)t.push('+'+(A.luck*8)+'% מזל');if(A.mana)t.push('+'+A.mana+' מאנה');return t.join(', ')};
 const artSum=(h,k)=>(h.arts||[]).reduce((t,a)=>t+(ART[a]&&ART[a][k]||0),0);
-const hAtk=h=>h.atk+artSum(h,'atk'),hDef=h=>h.def+artSum(h,'def'),hMP=h=>MP+artSum(h,'mp')+3*skl(h,'logistics'),hMana=h=>20+10*skl(h,'wisdom');
+const hAtk=h=>h.atk+artSum(h,'atk'),hDef=h=>h.def+artSum(h,'def'),hMP=h=>MP+artSum(h,'mp')+3*skl(h,'logistics'),hMana=h=>20+10*skl(h,'wisdom')+artSum(h,'mana');
+const hLuck=h=>skl(h,'luck')+artSum(h,'luck'),hMor=h=>artSum(h,'mor');
 const FOGR=5;
 /* ranged units: beyond FARD tiles their shots lose 40% damage */
 const FARD=5,FARM=.6;
@@ -86,29 +106,38 @@ function genMap(seed,n,type){
  for(const r of['g','b','h'])add({k:'mine',r,o:-1},pick((x,y)=>Math.abs(x-(W-1)/2)<=4));
  const piles=['g','g','m','h','c','b','b','g','m','c','h','g'];
  for(let i=0;i<sc(12);i++){const r=piles[i%piles.length];add({k:'pile',r,n:r==='g'?ri(R,5,10)*100:r==='c'?1500:ri(R,5,10)},pick(()=>true))}
- for(const a of Object.keys(ART))add({k:'art',a},pick((x,y)=>dT(x,y)>=5));
+ for(const a of Object.keys(ART))if(!ART[a].bank)add({k:'art',a},pick((x,y)=>dT(x,y)>=(ART[a].far?8:5)));
  add({k:'shrine',r:'atk'},pick((x,y)=>dT(x,y)>=6));add({k:'shrine',r:'def'},pick((x,y)=>dT(x,y)>=6));add({k:'shrine',r:'atk'},pick((x,y)=>Math.abs(x-(W-1)/2)<=5));
  for(let i=0;i<sc(2);i++)add({k:'oasis'},pick((x,y)=>dT(x,y)>=5&&t[idx(x,y)]!=='f'));
  add({k:'tower',vt:[]},pick((x,y)=>dT(x,y)>=7));
  add({k:'market',o:-1},pick((x,y)=>Math.abs(x-(W-1)/2)<=Math.max(4,W/6)));
+ /* Heroes 3 style sites: tree of knowledge, learning stone, mill, well, witch, stables, prison, magic well, creature bank */
+ add({k:'tree'},pick((x,y)=>dT(x,y)>=8)||pick((x,y)=>dT(x,y)>=5));add({k:'stone'},pick((x,y)=>dT(x,y)>=5));
+ add({k:'mill',r:['m','h','b'][ri(R,0,2)],n:ri(R,3,5),wk:0},pick((x,y)=>dT(x,y)>=4&&dT(x,y)<=9));add({k:'well',n:750,wk:0},pick((x,y)=>dT(x,y)>=4&&dT(x,y)<=9));
+ {const sks=Object.keys(SK);add({k:'witch',s:sks[ri(R,0,sks.length-1)]},pick((x,y)=>dT(x,y)>=6));add({k:'witch',s:sks[ri(R,0,sks.length-1)]},pick((x,y)=>dT(x,y)>=9))}
+ add({k:'stable'},pick((x,y)=>dT(x,y)>=5));add({k:'mwell'},pick((x,y)=>dT(x,y)>=6));
+ add({k:'prison'},pick((x,y)=>dT(x,y)>=8)||pick((x,y)=>dT(x,y)>=5));
+ add({k:'monster',u:'m2',n:ri(R,26,34),bank:'מערת השודדים',loot:{g:3000,m:4,h:4,b:4},art:'crown'},pick((x,y)=>Math.abs(x-(W-1)/2)<=Math.max(3,W/8)&&dT(x,y)>=8)||pick((x,y)=>dT(x,y)>=6));
  [['m1',4,7],['m2',6,10],['m3',8,13],['m4',10,99]].forEach(([u,a,b])=>add({k:'dwell',u,av:U[u].g},pick((x,y)=>{const d=dT(x,y);return d>=a&&d<=b})));
  for(let i=0;i<sc(15);i++){const c=pick((x,y)=>dT(x,y)>=4);if(!c)continue;const d=dT(c[0],c[1]);let u,k;
    if(d<=5){u='m1';k=ri(R,6,10)}else if(d<=8){if(R()<.5){u='m1';k=ri(R,12,20)}else{u='m2';k=ri(R,8,14)}}else if(d<=11){if(R()<.5){u='m2';k=ri(R,15,25)}else{u='m3';k=ri(R,6,10)}}else{if(R()<.5){u='m3';k=ri(R,10,16)}else{u='m4';k=ri(R,5,9)}}
    add({k:'monster',u,n:k},c)}
  return{t:t.join(''),objs};
 }
-function mkHero(st,p,name){const f=FAC[teamOf(p)];return{id:++st.hid,p,nm:name,x:CAST[p][0],y:CAST[p][1],atk:f.atk,def:f.def,lvl:1,xp:0,mp:MP,army:[],vis:[],arts:[],sk:{},picks:[],mana:20}}
+function mkHero(st,p,name){const f=FAC[teamOf(p)];return{id:++st.hid,p,nm:name,x:CAST[p][0],y:CAST[p][1],atk:f.atk,def:f.def,lvl:1,xp:0,mp:MP,army:[],vis:[],arts:[],sk:{},picks:[],mana:20,wm:{}}}
 function newGame(seed,n,o){
  n=n===4?4:2;o=o||{};const sz=SIZES[o.size]||SIZES.m;setDims(sz.W,sz.H);const m=genMap(seed,n,o.type);
  const st={v:2,rev:0,seed,n,W,H,size:SIZES[o.size]?o.size:'m',mapType:MAPT[o.type]?o.type:'mix',t:m.t,objs:m.objs,pl:[],day:1,turn:0,status:'waiting',winner:-1,bt:null,lb:null,lastB:null,log:[],hid:0};
- for(let p=0;p<n;p++){const f=FAC[teamOf(p)].k;const P={uid:null,team:teamOf(p),alive:1,g:2500,m:10,h:5,b:10,hall:0,dw:[1,0,0,0,0,0],av:[U[f+'1'].g,0,0,0,0,0],gar:[],built:0,week:1,heroes:[],up:[0,0,0,0,0,0]};
+ for(let p=0;p<n;p++){const f=FAC[teamOf(p)].k;const P={uid:null,team:teamOf(p),alive:1,g:2500,m:10,h:5,b:10,hall:0,dw:[1,0,0,0,0,0],av:[U[f+'1'].g,0,0,0,0,0],gar:[],built:0,week:1,heroes:[],up:[0,0,0,0,0,0],fort:0,sm:0};
   st.pl.push(P);const hn=FAC[teamOf(p)].heroes[(p>>1)*3];const h=mkHero(st,p,hn);h.army=[{u:f+'1',n:20},{u:f+'2',n:6}];P.heroes.push(h)}
  startTurn(st,0);st.log=[];st.chat=[];updFog(st);logf(st,'המשחק התחיל. בהצלחה!');return st;
 }
 /* call before using any state: sets the map size and fills fields that older saves lack */
 function useGame(st){if(!st)return st;setDims(st.W||32,st.H||22);
- st.pl.forEach(P=>{if(!P.up)P.up=[0,0,0,0,0,0];P.heroes.forEach(h=>{if(!h.sk)h.sk={};if(!h.picks)h.picks=[];if(!h.arts)h.arts=[];if(h.mana==null)h.mana=hMana(h)})});
+ st.pl.forEach(P=>{if(!P.up)P.up=[0,0,0,0,0,0];if(P.fort==null)P.fort=0;if(P.sm==null)P.sm=0;P.heroes.forEach(h=>{if(!h.wm)h.wm={};if(!h.sk)h.sk={};if(!h.picks)h.picks=[];if(!h.arts)h.arts=[];if(h.mana==null)h.mana=hMana(h)})});
  if(!Array.isArray(st.fog)||!st.fog[0]||st.fog[0].length!==W*H){st.fog=null;updFog(st)}return st}
+const need=l=>300*l*(l+1)/2;
+const wkOf=st=>Math.floor((st.day-1)/7)+1;
 function logf(st,m){st.log.push('יום '+st.day+': '+m);if(st.log.length>10)st.log.shift()}
 const allHeroes=st=>st.pl.flatMap(P=>P.heroes);
 const heroById=(st,id)=>allHeroes(st).find(h=>h.id===id)||null;
@@ -169,12 +198,22 @@ function arrive(st,h,kind,x,y){
  if(kind==='oasis'){if(h.oas===st.day)return{ok:true,msg:'כבר שתית מהנווה היום'};h.oas=st.day;h.mp+=8;const m='שתית מהנווה: +8 צעדים';logf(st,h.nm+' '+m);return{ok:true,msg:m}}
  if(kind==='tower'){const tm=teamOf(h.p);o.vt=o.vt||[];if(!o.vt.includes(tm))o.vt.push(tm);updFog(st);return{ok:true,msg:'ממגדל התצפית רואים רחוק'}}
  if(kind==='market'){if(o.o===h.p)return{ok:true,msg:'אפשר לסחור בשוק מחלון העיר'};o.o=h.p;const m='כבשת את השוק. אפשר לסחור מחלון העיר';logf(st,h.nm+' כבש שוק');return{ok:true,msg:m}}
+ if(kind==='tree'){if(h.vis.includes(o.id))return{ok:true,msg:'כבר אכלת מעץ הדעת'};h.vis.push(o.id);gainXp(st,h,Math.max(1,need(h.lvl)-h.xp));const m='אכלת מעץ הדעת: עלית לרמה '+h.lvl+'!';logf(st,h.nm+': '+m);return{ok:true,msg:m}}
+ if(kind==='stone'){if(h.vis.includes(o.id))return{ok:true,msg:'כבר למדת מאבן העזר'};h.vis.push(o.id);gainXp(st,h,1000);const m='אבן העזר: +1000 ניסיון';logf(st,h.nm+': '+m);return{ok:true,msg:m}}
+ if(kind==='mill'||kind==='well'){const wk=wkOf(st);if(o.wk===wk)return{ok:true,msg:(kind==='mill'?'הטחנה':'הבאר')+' ריקה. חזרו בשבוע הבא'};o.wk=wk;const r=kind==='mill'?o.r:'g';P[r]+=o.n;const m=(kind==='mill'?'בטחנה':'בבאר')+' חיכו לך '+o.n+' '+RN[r];logf(st,h.nm+' '+m);return{ok:true,msg:m}}
+ if(kind==='witch'){if(skl(h,o.s)>0)return{ok:true,msg:'בעלת האוב: אתה כבר יודע '+SK[o.s].n};if(Object.keys(h.sk||{}).filter(k=>h.sk[k]>0).length>=5)return{ok:true,msg:'בעלת האוב: אין לך מקום למיומנות נוספת'};
+  h.sk[o.s]=1;if(o.s==='logistics')h.mp+=3;if(o.s==='wisdom')h.mana+=10;updFog(st);const m='בעלת האוב לימדה אותך '+SK[o.s].n;logf(st,h.nm+': '+m);return{ok:true,msg:m}}
+ if(kind==='stable'){const wk=wkOf(st);if(h.stb===wk)return{ok:true,msg:'כבר החלפת גמלים השבוע'};h.stb=wk;h.mp+=6;const m='באורוות קיבלת גמלים רעננים: +6 צעדים';logf(st,h.nm+' '+m);return{ok:true,msg:m}}
+ if(kind==='mwell'){if(h.mwl===st.day)return{ok:true,msg:'כבר שתית מבאר מרים היום'};h.mwl=st.day;const full=hMana(h);if(h.mana>=full)return{ok:true,msg:'המאנה שלך כבר מלאה'};h.mana=full;const m='שתית מבאר מרים: המאנה מלאה';logf(st,h.nm+' '+m);return{ok:true,msg:m}}
+ if(kind==='prison'){if(P.heroes.length>=MAXHEROES)return{ok:true,msg:'יש לך כבר '+MAXHEROES+' גיבורים. חזור עם מקום פנוי'};const nm=freeName(st,h.p)[0];if(!nm)return{ok:true,msg:'אין גיבור פנוי לשחרר'};
+  st.objs=st.objs.filter(q=>q!==o);const nh=mkHero(st,h.p,nm),sp=dropSpot(st,x,y)||[x,y];nh.x=sp[0];nh.y=sp[1];nh.mp=0;const f=FAC[teamOf(h.p)].k;nh.army=[{u:f+'1',n:10},{u:f+'2',n:4}];P.heroes.push(nh);gainXp(st,nh,need(3));updFog(st);
+  const m='שחררת את '+nm+' מבית הסוהר (רמה '+nh.lvl+')';logf(st,m);return{ok:true,msg:m,freed:nh.id}}
  if(kind==='dwell'){return{ok:true,dwell:o.id,msg:o.av?'אפשר לגייס כאן '+U[o.u].n:'אין כרגע '+U[o.u].n+' לגיוס. יגיעו בשבוע הבא'}}
  if(kind==='own'){mergeGar(st,h);return{ok:true,castle:true}}
  return{ok:true};
 }
 function mergeGar(st,h){const P=st.pl[h.p];P.gar=P.gar.filter(a=>!addTo(h.army,a.u,a.n))}
-function income(st,p){const P=st.pl[p],r={g:HALL[P.hall].inc,m:0,h:0,b:0};for(const o of st.objs)if(o.k==='mine'&&o.o===p)r[o.r]+=MINC[o.r];P.heroes.forEach(h=>r.g+=150*skl(h,'estates'));return r}
+function income(st,p){const P=st.pl[p],r={g:HALL[P.hall].inc,m:0,h:0,b:0};for(const o of st.objs)if(o.k==='mine'&&o.o===p)r[o.r]+=MINC[o.r];P.heroes.forEach(h=>{r.g+=150*skl(h,'estates');const sp=specOf(h.nm);if(sp&&sp.t==='gold')r.g+=350});return r}
 /* market: owning one lets you trade from the town */
 /* trading: the town's trading house (P.mk) and every market captured on the map each improve the rates */
 const MKC={g:1500,b:5};
@@ -192,17 +231,31 @@ function freeName(st,p){const used=new Set(allHeroes(st).map(h=>h.nm));return FA
 function spawnSpot(st,p){const[cx,cy]=CAST[p];if(!heroAt(st,cx,cy))return[cx,cy];for(let r=1;r<4;r++)for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){const x=cx+dx,y=cy+dy;if(inb(x,y)&&COST[st.t[idx(x,y)]]&&!blockedMid(st,x,y))return[x,y]}return[cx,cy]}
 function canHire(st,p){const P=st.pl[p];if(!P.alive)return'';if(P.heroes.length>=MAXHEROES)return'מקסימום '+MAXHEROES+' גיבורים';if(P.g<HIRE)return'חסר זהב';if(!freeName(st,p).length)return'אין גיבורים פנויים';return''}
 function hire(st,p,name){if(canHire(st,p))return null;const P=st.pl[p];const names=freeName(st,p);const nm=names.includes(name)?name:names[0];P.g-=HIRE;const h=mkHero(st,p,nm);[h.x,h.y]=spawnSpot(st,p);h.army=[{u:FAC[teamOf(p)].k+'1',n:8}];P.heroes.push(h);updFog(st);logf(st,nm+' הצטרף מהפונדק ב'+townName(p));return h}
+function growth(st,p,i){const P=st.pl[p],w=st.wev;let g=U[FAC[teamOf(p)].k+(i+1)].g*(1+.5*(P.fort||0));if(w&&w.k==='grow'&&w.i===i)g*=2;if(w&&w.k==='famine')g*=.5;return Math.max(1,Math.round(g))}
+function newWeek(st){const R=Math.random(),k=R<.4?'grow':R<.55?'plenty':R<.67?'famine':R<.8?'beasts':R<.9?'gold':'quiet';st.wev={k,wk:wkOf(st)};if(k==='grow')st.wev.i=Math.floor(Math.random()*6);
+ st.objs.forEach(o=>{if(o.k==='monster'&&!o.bank)o.n=Math.ceil(o.n*(k==='beasts'?1.35:1.1))});
+ st.pl.forEach(P=>{if(!P.alive)return;if(k==='plenty'){P.m+=5;P.h+=5;P.b+=5}if(k==='gold')P.g+=1000});logf(st,'שבוע חדש! '+wevTxt(st.wev))}
 function startTurn(st,p){
  const P=st.pl[p];if(!P.alive)return;const inc=income(st,p);RES.forEach(k=>P[k]+=inc[k]);
- const wk=Math.floor((st.day-1)/7)+1;if(wk>P.week){P.week=wk;P.dw.forEach((d,i)=>{if(d)P.av[i]+=U[FAC[teamOf(p)].k+(i+1)].g});logf(st,'שבוע חדש ב'+townName(p)+': חיילים חדשים מחכים לגיוס')}
+ const wk=Math.floor((st.day-1)/7)+1;if(wk>P.week){P.week=wk;P.dw.forEach((d,i)=>{if(d)P.av[i]+=growth(st,p,i)});logf(st,'שבוע חדש ב'+townName(p)+': חיילים חדשים מחכים לגיוס')}
  P.built=0;
  if(!P.heroes.length){const nm=freeName(st,p)[0];if(nm){const h=mkHero(st,p,nm);[h.x,h.y]=spawnSpot(st,p);P.heroes.push(h);mergeGar(st,h);logf(st,nm+' הגיע ל'+townName(p)+' להוביל את הצבא')}}
  P.heroes.forEach(h=>{h.mp=hMP(h);h.mana=Math.min(hMana(h),(h.mana==null?hMana(h):h.mana)+4+2*skl(h,'wisdom'))});updFog(st);
 }
 function nextAlive(st,p){for(let i=1;i<=st.n;i++){const q=(p+i)%st.n;if(st.pl[q].alive)return q}return p}
-function endTurn(st){if(st.bt||st.status!=='playing')return false;const nx=nextAlive(st,st.turn);if(nx<=st.turn){st.day++;if((st.day-1)%7===0)st.objs.forEach(o=>{if(o.k==='dwell')o.av=Math.min(o.av+U[o.u].g,U[o.u].g*4)})}st.turn=nx;startTurn(st,nx);return true}
-function canBuild(st,p,w){const P=st.pl[p];let c;if(w==='mk'){if(P.mk)return'נבנה';c=MKC}else if(w==='hall'){if(P.hall>=2)return'נבנה הכל';c=HALL[P.hall+1].c}else if(typeof w==='string'&&w[0]==='u'){const i=+w[1];if(!P.up)P.up=[0,0,0,0,0,0];if(P.up[i])return'נבנה';if(!P.dw[i])return'דורש את המבנה הבסיסי';c=UPC[i]}else{if(P.dw[w])return'נבנה';if(!P.dw[w-1])return'דורש את המבנה הקודם';c=DWC[w]}if(P.built)return'כבר בנית היום';if(!afford(P,c))return'חסרים משאבים';return''}
-function build(st,p,w){if(canBuild(st,p,w))return false;const P=st.pl[p],f=FAC[teamOf(p)].k;if(w==='mk'){pay(P,MKC);P.mk=1;logf(st,'נבנה בית מסחר ב'+townName(p))}else if(typeof w==='string'&&w[0]==='u'){const i=+w[1];pay(P,UPC[i]);P.up[i]=1;logf(st,'שודרג: '+U[f+(i+1)+'u'].n+' ב'+townName(p))}else if(w==='hall'){pay(P,HALL[P.hall+1].c);P.hall++;logf(st,townName(p)+' הפכה ל'+HALL[P.hall].n)}else{pay(P,DWC[w]);P.dw[w]=1;P.av[w]+=U[f+(w+1)].g;logf(st,'נבנה '+DWN[f][w]+' ב'+townName(p))}P.built=1;return true}
+function endTurn(st){if(st.bt||st.status!=='playing')return false;const nx=nextAlive(st,st.turn);if(nx<=st.turn){st.day++;if((st.day-1)%7===0){st.objs.forEach(o=>{if(o.k==='dwell')o.av=Math.min(o.av+U[o.u].g,U[o.u].g*4)});newWeek(st)}}st.turn=nx;startTurn(st,nx);return true}
+function canBuild(st,p,w){const P=st.pl[p];let c;if(w==='mk'){if(P.mk)return'נבנה';c=MKC}else if(w==='sm'){if(P.sm)return'נבנה';c=SMC}else if(w==='fort'){if((P.fort||0)>=2)return'נבנה הכל';if(!P.dw[1])return'דורש את '+DWN[FAC[teamOf(p)].k][1];c=FORTC[(P.fort||0)+1]}else if(w==='hall'){if(P.hall>=2)return'נבנה הכל';c=HALL[P.hall+1].c}else if(typeof w==='string'&&w[0]==='u'){const i=+w[1];if(!P.up)P.up=[0,0,0,0,0,0];if(P.up[i])return'נבנה';if(!P.dw[i])return'דורש את המבנה הבסיסי';c=UPC[i]}else{if(P.dw[w])return'נבנה';if(!P.dw[w-1])return'דורש את המבנה הקודם';c=DWC[w]}if(P.built)return'כבר בנית היום';if(!afford(P,c))return'חסרים משאבים';return''}
+function build(st,p,w){if(canBuild(st,p,w))return false;const P=st.pl[p],f=FAC[teamOf(p)].k;if(w==='mk'){pay(P,MKC);P.mk=1;logf(st,'נבנה בית מסחר ב'+townName(p))}else if(w==='sm'){pay(P,SMC);P.sm=1;logf(st,'נבנתה נפחייה ב'+townName(p))}else if(w==='fort'){P.fort=(P.fort||0)+1;pay(P,FORTC[P.fort]);logf(st,'נבנה '+FORTN[P.fort]+' ב'+townName(p))}else if(typeof w==='string'&&w[0]==='u'){const i=+w[1];pay(P,UPC[i]);P.up[i]=1;logf(st,'שודרג: '+U[f+(i+1)+'u'].n+' ב'+townName(p))}else if(w==='hall'){pay(P,HALL[P.hall+1].c);P.hall++;logf(st,townName(p)+' הפכה ל'+HALL[P.hall].n)}else{pay(P,DWC[w]);P.dw[w]=1;P.av[w]+=U[f+(w+1)].g;logf(st,'נבנה '+DWN[f][w]+' ב'+townName(p))}P.built=1;return true}
+function canBuyWM(st,p,k){const P=st.pl[p],h=heroInTown(st,p);if(!WM[k])return'?';if(!P.sm)return'צריך לבנות נפחייה';if(!h)return'צריך גיבור בעיר';if(h.wm&&h.wm[k])return'כבר יש לגיבור';if(P.g<WM[k].c)return'חסר זהב';return''}
+function buyWM(st,p,k){if(canBuyWM(st,p,k))return false;const P=st.pl[p],h=heroInTown(st,p);h.wm=h.wm||{};h.wm[k]=1;P.g-=WM[k].c;logf(st,h.nm+' קנה '+WM[k].n);return true}
+/* move troops between two heroes standing next to each other, or between a hero in town and the garrison (id 'g') */
+function canMeet(st,a,b){return!!a&&!!b&&a!==b&&a.p===b.p&&cheb(a.x,a.y,b.x,b.y)<=1}
+function moveStack(st,p,fromId,toId,i,n){const P=st.pl[p],get=id=>id==='g'?null:heroById(st,id),A=get(fromId),B=get(toId);
+ if(fromId==='g'||toId==='g'){const h=A||B;if(!h||h.p!==p||heroInTown(st,p)!==h)return false}else if(!canMeet(st,A,B)||A.p!==p)return false;
+ const src=A?A.army:P.gar,dst=B?B.army:P.gar,a=src[i];if(!a)return false;n=Math.min(a.n,Math.max(1,n|0));
+ if(A&&src.length===1&&n>=a.n)return false;
+ if(!addTo(dst,a.u,n,B?7:9))return false;a.n-=n;if(a.n<=0)src.splice(i,1);return true}
+function giveArt(st,p,fromId,toId,i){const A=heroById(st,fromId),B=heroById(st,toId);if(!canMeet(st,A,B)||A.p!==p||!A.arts[i])return false;B.arts.push(A.arts.splice(i,1)[0]);return true}
 const unitKey=(st,p,i)=>FAC[teamOf(p)].k+(i+1)+(st.pl[p].up&&st.pl[p].up[i]?'u':'');
 function maxRecruit(st,p,i){const P=st.pl[p],u=U[unitKey(st,p,i)];return P.dw[i]?Math.max(0,Math.min(P.av[i],Math.floor(P.g/u.c))):0}
 function recruit(st,p,i,n){
@@ -215,7 +268,7 @@ function upgradeTroops(st,p){const P=st.pl[p],h=heroInTown(st,p);let n=0;
  for(const arr of[h?h.army:null,P.gar]){if(!arr)continue;for(const a of[...arr]){const i=+a.u[1]-1;if(U[a.u].up||a.u[0]!==FAC[teamOf(p)].k||!(P.up&&P.up[i]))continue;const d=U[a.u+'u'].c-U[a.u].c,k=Math.min(a.n,Math.floor(P.g/d));if(k<=0)continue;
   P.g-=k*d;n+=k;const uk=a.u+'u',ex=arr.find(q=>q.u===uk);if(k===a.n&&!ex){a.u=uk}else{a.n-=k;if(ex)ex.n+=k;else arr.push({u:uk,n:k});if(a.n<=0)arr.splice(arr.indexOf(a),1)}}}
  if(n)logf(st,'שודרגו '+n+' חיילים ב'+townName(p));return n}
-const need=l=>300*l*(l+1)/2;
+
 function skillOptions(h){const own=Object.keys(h.sk||{}).filter(k=>h.sk[k]>0),pool=Object.keys(SK).filter(k=>skl(h,k)<3&&(own.length<5||own.includes(k)));const o=[];while(o.length<2&&pool.length)o.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0]);return o}
 function gainXp(st,h,xp){h.xp+=xp;while(h.xp>=need(h.lvl)){h.lvl++;const a=Math.random()<.5;if(a)h.atk++;else h.def++;h.picks=h.picks||[];const o=skillOptions(h);if(o.length)h.picks.push(o);logf(st,h.nm+' עלה לרמה '+h.lvl+' (+1 '+(a?'התקפה':'הגנה')+')')}}
 function pickSkill(st,h,i){const o=h.picks&&h.picks[0];if(!o)return false;const k=o[i===1&&o[1]?1:0];h.picks.shift();h.sk=h.sk||{};if(skl(h,k)>=3)return false;h.sk[k]=skl(h,k)+1;if(k==='logistics')h.mp+=3;if(k==='wisdom')h.mana+=10;updFog(st);logf(st,h.nm+' למד '+SK[k].n+' (רמה '+h.sk[k]+')');return k}
@@ -237,12 +290,13 @@ const rowFor=(i,n)=>Math.min(BH-1,Math.round((i+.5)*BH/n-.5));
 function mkStacks(army,side,x){return army.map((a,i)=>({id:side+i,side,u:a.u,n:a.n,n0:a.n,hp:U[a.u].hp,x,y:rowFor(i,army.length),ret:0,wt:0,dfd:0,mor:0,mil:a.mil?1:0}))}
 function startBattle(st,h,kind,x,y){
  const b={id:'B'+(++st.hid),kind,hid:h.id,p:h.p,tx:x,ty:y,round:0,auto:[0,0,0,0],log:[],ob:[],q:[],st:[],cast:{a:0,d:0},buff:{a:0,d:0},sr:{a:0,d:0},fx:[],fxn:0};
- b.A={p:h.p,hid:h.id,atk:hAtk(h),def:hDef(h),bonus:0,name:h.nm,sk:{...(h.sk||{})},mana:h.mana==null?hMana(h):h.mana,lvl:h.lvl};let def=[];
+ const hx=e=>({spec:specOf(e.nm),luck:hLuck(e),mor:hMor(e),wm:{...(e.wm||{})}});
+ b.A={p:h.p,hid:h.id,atk:hAtk(h),def:hDef(h),bonus:0,name:h.nm,sk:{...(h.sk||{})},mana:h.mana==null?hMana(h):h.mana,lvl:h.lvl,...hx(h)};let def=[];
  if(kind==='monster'){const o=objAt(st,x,y);b.oid=o.id;const parts=o.n>=6?3:1;let left=o.n;for(let i=0;i<parts;i++){const k=i===parts-1?left:Math.floor(o.n/parts);left-=k;def.push({u:o.u,n:k})}b.D={p:-1,hid:null,atk:0,def:0,bonus:0,name:U[o.u].n}}
- if(kind==='hero'){const e=heroAt(st,x,y);def=e.army.map(a=>({...a}));b.D={p:e.p,hid:e.id,atk:hAtk(e),def:hDef(e),bonus:0,name:e.nm,sk:{...(e.sk||{})},mana:e.mana==null?hMana(e):e.mana,lvl:e.lvl}}
+ if(kind==='hero'){const e=heroAt(st,x,y);def=e.army.map(a=>({...a}));b.D={p:e.p,hid:e.id,atk:hAtk(e),def:hDef(e),bonus:0,name:e.nm,sk:{...(e.sk||{})},mana:e.mana==null?hMana(e):e.mana,lvl:e.lvl,...hx(e)}}
  if(kind==='siege'){const q=castleAt(st,x,y),Q=st.pl[q],e=heroInTown(st,q);const arr=[];if(e)e.army.forEach(a=>addTo(arr,a.u,a.n,9));Q.gar.forEach(a=>addTo(arr,a.u,a.n,9));
-  def=arr.length?arr:[{u:FAC[teamOf(q)].k+'1',n:10+st.day*3,mil:1}];b.D={p:q,hid:e?e.id:null,atk:e?hAtk(e):0,def:e?hDef(e):0,bonus:3,name:townName(q),sk:e?{...(e.sk||{})}:{},mana:e?(e.mana==null?hMana(e):e.mana):0,lvl:e?e.lvl:1};
-  const gy=Math.floor(BH/2);b.wall=[];for(let y=0;y<BH;y++)if(y!==gy)b.wall.push([9,y]);b.gatePos=[9,gy];b.towerPos=[9,0];b.gate=0;b.tower=15+10*Q.hall+st.day*2}
+  def=arr.length?arr:[{u:FAC[teamOf(q)].k+'1',n:10+st.day*3,mil:1}];b.D={p:q,hid:e?e.id:null,atk:e?hAtk(e):0,def:e?hDef(e):0,bonus:3,name:townName(q),sk:e?{...(e.sk||{})}:{},mana:e?(e.mana==null?hMana(e):e.mana):0,lvl:e?e.lvl:1,...(e?hx(e):{})};
+  const gy=Math.floor(BH/2);b.wall=[];for(let y=0;y<BH;y++)if(y!==gy)b.wall.push([9,y]);b.gatePos=[9,gy];b.towerPos=[9,0];b.gate=0;b.fort=Q.fort||0;b.tower=15+10*Q.hall+st.day*2+15*(Q.fort||0)}
  b.st=[...mkStacks(h.army,'a',0),...mkStacks(def.slice(0,7),'d',BW-1)];
  while(b.ob.length<5){const ox=3+Math.floor(Math.random()*6),oy=Math.floor(Math.random()*BH);if(!b.ob.some(o=>o[0]===ox&&o[1]===oy))b.ob.push([ox,oy])}
  for(const p of[b.A.p,b.D.p])if(p>=0&&st.pl[p].ai)b.auto[p]=1;
@@ -253,7 +307,7 @@ const alive=(b,side)=>b.st.filter(s=>s.n>0&&(!side||s.side===side));
 const sideOf=(b,s)=>s.side==='a'?b.A:b.D;
 const cur=b=>S(b,b.q[0]);
 function fx(b,e){e.n=++b.fxn;b.fx.push(e);if(b.fx.length>40)b.fx.shift()}
-function morale(b,s){if(s.mor||s.n<=0)return false;const pr=alive(b,s.side).filter(t=>U[t.u].mor&&t!==s).length,ch=Math.min(.4,(pr?Math.min(.3,.15*pr):0)+.06*((sideOf(b,s).sk||{}).leader||0));return ch>0&&Math.random()<ch}
+function morale(b,s){if(s.mor||s.n<=0)return false;const pr=alive(b,s.side).filter(t=>U[t.u].mor&&t!==s).length,sd=sideOf(b,s),ch=Math.min(.45,(pr?Math.min(.3,.15*pr):0)+.06*(((sd.sk||{}).leader||0)+(sd.mor||0))+(sd.spec&&sd.spec.t==='lead'?.1:0));return ch>0&&Math.random()<ch}
 function next(b,s){if(s.extra){s.extra=0;return}if(morale(b,s)){s.mor=1;fx(b,{k:'mor',id:s.id});bLog(b,'המורל עולה! '+U[s.u].n+' פועלים שוב');return}b.q.shift()}
 const walled=(b,x,y,side)=>!!b.wall&&(b.wall.some(w=>w[0]===x&&w[1]===y)||(!b.gate&&side==='a'&&b.gatePos[0]===x&&b.gatePos[1]===y));
 const occupied=(b,x,y,side)=>b.ob.some(o=>o[0]===x&&o[1]===y)||walled(b,x,y,side)||b.st.some(s=>s.n>0&&s.x===x&&s.y===y);
@@ -265,50 +319,67 @@ const sideFac=(b,side)=>{const p=side==='a'?b.A.p:b.D.p;return p>=0?teamOf(p):-1
 const canCast=(b,s)=>heroSide(b,s.side)&&!b.cast[s.side];
 const lossOf=t=>1-((t.n-1)*U[t.u].hp+t.hp)/(t.n0*U[t.u].hp);
 function canSpell(b,s,k){const sp=SPL[k];if(!sp||!s||!heroSide(b,s.side)||sp.t!==sideFac(b,s.side))return false;const sd=sideOf(b,s);if((sd.mana||0)<sp.c||(b.sr||{})[s.side]===b.round)return false;
- if(k==='jericho')return!!b.wall&&!b.gate&&s.side==='a';if(k==='bless'||k==='dbless')return alive(b,s.side).some(t=>lossOf(t)>.05);return alive(b).some(e=>e.side!==s.side)}
-function castSpell(b,s,k){const sp=SPL[k],sd=sideOf(b,s),lv=sd.lvl||1,en=alive(b).filter(e=>e.side!==s.side),ev={k:'spell',sp:k,side:s.side,team:sp.t,hits:[]};
+ if(k==='jericho')return!!b.wall&&!b.gate&&s.side==='a';if(k==='bless'||k==='dbless')return alive(b,s.side).some(t=>lossOf(t)>.05);if(k==='net')return alive(b).some(e=>e.side!==s.side&&!e.stun);return alive(b).some(e=>e.side!==s.side)}
+function castSpell(b,s,k){const sp=SPL[k],sd=sideOf(b,s),lv=sd.lvl||1,pw=sd.spec&&sd.spec.t==='spell'?1.5:1,en=alive(b).filter(e=>e.side!==s.side),ev={k:'spell',sp:k,side:s.side,team:sp.t,hits:[]};
  sd.mana-=sp.c;b.sr=b.sr||{};b.sr[s.side]=b.round;
  if(k==='sun'){s.extra=1;ev.id=s.id;bLog(b,sd.name+': '+sp.n+'! '+U[s.u].n+' יפעלו שוב')}
  if(k==='jericho'){b.gate=1;const gy=b.gatePos[1];b.wall=b.wall.filter(w=>Math.abs(w[1]-gy)>1||w[1]===0);bLog(b,sd.name+': '+sp.n+'! החומה נפלה')}
- if(k==='bless'||k==='dbless'){const t=alive(b,s.side).sort((p,q)=>lossOf(q)-lossOf(p))[0],hp=U[t.u].hp,amt=30+15*lv,pool=Math.min(t.n0*hp,(t.n-1)*hp+t.hp+amt),nn=Math.ceil(pool/hp),rev=nn-t.n;t.n=nn;t.hp=pool-(nn-1)*hp;ev.heal={d:t.id,hp:amt,rev};bLog(b,sd.name+': '+sp.n+'! '+U[t.u].n+(rev?' ('+rev+' קמו)':' נרפאו'))}
+ if(k==='bless'||k==='dbless'){const t=alive(b,s.side).sort((p,q)=>lossOf(q)-lossOf(p))[0],hp=U[t.u].hp,amt=Math.round((30+15*lv)*pw),pool=Math.min(t.n0*hp,(t.n-1)*hp+t.hp+amt),nn=Math.ceil(pool/hp),rev=nn-t.n;t.n=nn;t.hp=pool-(nn-1)*hp;ev.heal={d:t.id,hp:amt,rev};bLog(b,sd.name+': '+sp.n+'! '+U[t.u].n+(rev?' ('+rev+' קמו)':' נרפאו'))}
  if(k==='curse'){const t=en.sort((p,q)=>q.n*U[q.u].hp*U[q.u].a-p.n*U[p.u].hp*U[p.u].a)[0];t.curse=1;ev.d=t.id;bLog(b,sd.name+': '+sp.n+' על '+U[t.u].n)}
- if(k==='plague'){const d=12+6*lv;en.forEach(e=>{const kl=applyDmg(e,d);ev.hits.push({d:e.id,dmg:d,kill:kl,dead:e.n<=0?1:0})});bLog(b,sd.name+': '+sp.n+'! '+d+' נזק לכל יחידת אויב')}
+ if(k==='plague'){const d=Math.round((12+6*lv)*pw);en.forEach(e=>{const kl=applyDmg(e,d);ev.hits.push({d:e.id,dmg:d,kill:kl,dead:e.n<=0?1:0})});bLog(b,sd.name+': '+sp.n+'! '+d+' נזק לכל יחידת אויב')}
+ if(k==='fire'){const t=en.sort((p,q)=>q.n*U[q.u].hp*U[q.u].a-p.n*U[p.u].hp*U[p.u].a)[0],d=Math.round((25+12*lv)*pw),kl=applyDmg(t,d);ev.hits.push({d:t.id,dmg:d,kill:kl,dead:t.n<=0?1:0});bLog(b,sd.name+': '+sp.n+' על '+U[t.u].n+': '+d+' נזק, '+kl+' נפלו')}
+ if(k==='net'){const t=en.filter(e=>!e.stun).sort((p,q)=>q.n*U[q.u].hp*U[q.u].a-p.n*U[p.u].hp*U[p.u].a)[0];if(b.q.includes(t.id)&&b.q[0]!==t.id)b.q=b.q.filter(id=>id!==t.id);else t.stun=1;ev.d=t.id;bLog(b,sd.name+': '+sp.n+'! '+U[t.u].n+' לכודים ומפסידים תור')}
  fx(b,ev)}
+/* retreat (hero goes home without the army) and surrender (pays, keeps the army). Only a hero can do it, and only if its town still stands */
+function canFlee(st,b,side){if(!heroSide(b,side))return'אין גיבור';if(side==='d'&&b.kind!=='hero')return'אי אפשר לברוח מהעיר';const p=side==='a'?b.A.p:b.D.p;if(p<0||!st.pl[p].alive)return'אין לאן לברוח';return''}
+const surrCost=(b,side)=>{const sd=side==='a'?b.A:b.D;return Math.round(alive(b,side).filter(s=>!s.mil).reduce((t,s)=>t+s.n*U[s.u].c,0)*.5*(1-.25*((sd.sk||{}).diplo||0)))};
+function canSurr(st,b,side){const w=canFlee(st,b,side);if(w)return w;if(!heroSide(b,side==='a'?'d':'a'))return'אפשר להיכנע רק לגיבור';const p=side==='a'?b.A.p:b.D.p;if(st.pl[p].g<surrCost(b,side))return'חסר זהב';return''}
 const controller=(b,s)=>s.side==='a'?b.A.p:(b.D.p>=0?b.D.p:b.A.p);
 const isAI=(b,s)=>(s.side==='d'&&b.D.p<0)||!!b.auto[controller(b,s)];
 function meleeSpots(b,s,e,R){const out=[];for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;const x=e.x+dx,y=e.y+dy,k=x+','+y;if(R.has(k))out.push({x,y,d:R.get(k)})}return out.sort((a,b)=>a.d-b.d)}
 function bLog(b,m){b.log.push(m);if(b.log.length>8)b.log.shift()}
 function newRound(b){b.round++;
- if(b.wall){if(b.round>=3&&!b.gate){b.gate=1;fx(b,{k:'gate'});bLog(b,'איל הניגוח פרץ את השער!')}
+ if(b.wall){if(b.round>=3+(b.fort||0)&&!b.gate){b.gate=1;fx(b,{k:'gate'});bLog(b,'איל הניגוח פרץ את השער!')}
   const tg=alive(b,'a').sort((p,q)=>q.n*U[q.u].hp-p.n*U[p.u].hp)[0];
-  if(tg&&b.tower){const d=b.tower,k=applyDmg(tg,d);fx(b,{k:'tower',d:tg.id,dmg:d,kill:k,dead:tg.n<=0?1:0});bLog(b,'המגדל ירה ב'+U[tg.u].n+': '+d+' נזק, '+k+' נפלו')}}const al=alive(b);al.forEach(s=>{s.ret=0;s.wt=0;s.mor=0});b.q=al.sort((x,y)=>U[y.u].sp-U[x.u].sp||(x.side<y.side?-1:x.side>y.side?1:0)).map(s=>s.id)}
+  if(tg&&b.tower){const d=b.tower,k=applyDmg(tg,d);fx(b,{k:'tower',d:tg.id,dmg:d,kill:k,dead:tg.n<=0?1:0});bLog(b,'המגדל ירה ב'+U[tg.u].n+': '+d+' נזק, '+k+' נפלו')}}machines(b);const al=alive(b);al.forEach(s=>{s.ret=0;s.wt=0;s.mor=0});b.q=al.sort((x,y)=>U[y.u].sp-U[x.u].sp||(x.side<y.side?-1:x.side>y.side?1:0)).filter(s=>{if(s.stun){s.stun=0;return false}return true}).map(s=>s.id)}
+function machines(b){for(const side of['a','d']){const sd=side==='a'?b.A:b.D,wm=sd.wm||{};if(!heroSide(b,side))continue;
+ if(wm.bal){const en=alive(b).filter(e=>e.side!==side).sort((p,q)=>q.n*U[q.u].hp*U[q.u].a-p.n*U[p.u].hp*U[p.u].a)[0];
+  if(en){const d=Math.max(1,Math.round((8+3*(sd.lvl||1))*(1+.05*(sd.atk||0))*(1+.15*((sd.sk||{}).archery||0))*(.85+Math.random()*.3))),k=applyDmg(en,d);fx(b,{k:'bal',side,d:en.id,dmg:d,kill:k,dead:en.n<=0?1:0});bLog(b,'הבליסטרה של '+sd.name+' פגעה ב'+U[en.u].n+': '+d+' נזק, '+k+' נפלו')}}
+ if(wm.tent){const t=alive(b,side).filter(t=>t.hp<U[t.u].hp).sort((p,q)=>(U[q.u].hp-q.hp)-(U[p.u].hp-p.hp))[0];
+  if(t){const amt=Math.min(U[t.u].hp-t.hp,10+5*(sd.lvl||1));t.hp+=amt;fx(b,{k:'tent',side,d:t.id,hp:amt});bLog(b,'אוהל המרפא ריפא את '+U[t.u].n+' (+'+amt+' חיים)')}}}}
 const farShot=(s,e)=>cheb(s.x,s.y,e.x,e.y)>FARD;
-function dmgMod(b,s,e,mult,kind){const ua=U[s.u],ud=U[e.u],A=ua.a+sideOf(b,s).atk;let D=ud.d+sideOf(b,e).def+sideOf(b,e).bonus;if(e.dfd)D=Math.round(D*1.5);
+function dmgMod(b,s,e,mult,kind){const ua=U[s.u],ud=U[e.u],A=ua.a+sideOf(b,s).atk+specB(sideOf(b,s),s.u);let D=ud.d+sideOf(b,e).def+sideOf(b,e).bonus+specB(sideOf(b,e),e.u);if(e.dfd)D=Math.round(D*1.5);if(hasAb(s.u,'pierce'))D=Math.round(D*.6);
  if(b.buff[s.side])mult*=1.3;mult*=vsOf(s.u,e.u);const ks=sideOf(b,s).sk||{},kd=sideOf(b,e).sk||{};mult*=kind==='shoot'?1+.15*(ks.archery||0):1+.1*(ks.offense||0);mult*=1-.07*(kd.armor||0);if(s.curse)mult*=.7;if(kind==='shoot'&&farShot(s,e))mult*=FARM;const df=A-D;return mult*(df>0?1+.05*Math.min(df,60):1-.025*Math.min(-df,28))}
 function dmgRange(b,s,e,mult,kind){const m=dmgMod(b,s,e,mult,kind),ua=U[s.u];return[Math.max(1,Math.round(s.n*ua.mn*m)),Math.max(1,Math.round(s.n*ua.mx*m))]}
 function calcDmg(b,s,e,mult,kind){const ua=U[s.u],m=dmgMod(b,s,e,mult,kind);let base=0;if(s.n<=10)for(let i=0;i<s.n;i++)base+=ua.mn+Math.floor(Math.random()*(ua.mx-ua.mn+1));else base=s.n*(ua.mn+Math.random()*(ua.mx-ua.mn));return Math.max(1,Math.round(base*m))}
 function applyDmg(e,d){const hp=U[e.u].hp,pool=(e.n-1)*hp+e.hp-d;if(pool<=0){const k=e.n;e.n=0;return k}const nn=Math.ceil(pool/hp),k=e.n-nn;e.n=nn;e.hp=pool-(nn-1)*hp;return k}
-function hit(b,s,e,mult,kind){const d=calcDmg(b,s,e,mult,kind==='shoot'?'shoot':'melee'),k=applyDmg(e,d),bonus=vsOf(s.u,e.u);
- fx(b,{k:'hit',a:s.id,d:e.id,dmg:d,kill:k,r:kind==='shoot'?1:0,far:kind==='shoot'&&farShot(s,e)?1:0,ret:kind==='ret'?1:0,dead:e.n<=0?1:0,bonus:bonus>1?1:0});
- bLog(b,(kind==='ret'?'מכת נגד: ':'')+U[s.u].n+' ('+s.n+') פגעו ב'+U[e.u].n+': '+d+' נזק, '+k+' נפלו'+(bonus>1?' (יתרון!)':'')+(kind==='shoot'&&farShot(s,e)?' (מרחוק -40%)':''))}
+function hit(b,s,e,mult,kind){const lk=Math.random()<.08*(sideOf(b,s).luck||0),d=calcDmg(b,s,e,mult,kind==='shoot'?'shoot':'melee')*(lk?2:1),k=applyDmg(e,d),bonus=vsOf(s.u,e.u);
+ fx(b,{k:'hit',a:s.id,d:e.id,dmg:d,kill:k,r:kind==='shoot'?1:0,far:kind==='shoot'&&farShot(s,e)?1:0,ret:kind==='ret'?1:0,dead:e.n<=0?1:0,bonus:bonus>1?1:0,luck:lk?1:0,sw:kind==='sweep'?1:0});
+ bLog(b,(lk?'מכת מזל! ':'')+(kind==='ret'?'מכת נגד: ':'')+U[s.u].n+' ('+s.n+') פגעו ב'+U[e.u].n+': '+d+' נזק, '+k+' נפלו'+(bonus>1?' (יתרון!)':'')+(kind==='shoot'&&farShot(s,e)?' (מרחוק -40%)':''))}
 function bAct(st,a){
  const b=st.bt;if(!b)return false;const s=cur(b);if(!s)return false;
  if(a.t==='cast'){if(!canCast(b,s))return false;b.cast[s.side]=1;b.buff[s.side]=1;const f=FAC[sideFac(b,s.side)];fx(b,{k:'cast',side:s.side,team:sideFac(b,s.side)});bLog(b,sideOf(b,s).name+': '+f.spell+'! +30% נזק לכל הקרב');return true}
  if(a.t==='spell'){if(!canSpell(b,s,a.k))return false;castSpell(b,s,a.k);return after(st)}
+ if(a.t==='flee'||a.t==='surr'){const why=a.t==='flee'?canFlee(st,b,s.side):canSurr(st,b,s.side);if(why)return false;
+  if(a.t==='surr'){const c=surrCost(b,s.side),P=st.pl[controller(b,s)];P.g-=c;const o=s.side==='a'?b.D.p:b.A.p;if(o>=0)st.pl[o].g+=c;bLog(b,sideOf(b,s).name+' נכנע ושילם '+c+' זהב')}
+  else bLog(b,sideOf(b,s).name+' נסוג מהקרב');b.fled={side:s.side,surr:a.t==='surr'?1:0};endBattle(st);return true}
  if(a.t==='wait'){if(s.wt)return false;s.wt=1;s.dfd=0;b.q.push(b.q.shift());bLog(b,U[s.u].n+' ממתינים');return after(st)}
  if(a.t==='def'){s.dfd=1;b.q.shift();const t=sideFac(b,s.side);fx(b,{k:'def',id:s.id,team:t});bLog(b,U[s.u].n+': '+(t>=0?FAC[t].dfn:'מגננה')+' (+50% הגנה)');return after(st)}
  if(a.t==='move'){const R=breach(b,s),k=a.x+','+a.y;if(!R.has(k)||R.get(k)===0)return false;s.dfd=0;fx(b,{k:'mv',id:s.id,fx:s.x,fy:s.y,tx:a.x,ty:a.y});s.x=a.x;s.y=a.y;next(b,s);return after(st)}
  const e=S(b,a.tid);if(!e||e.n<=0||e.side===s.side)return false;
- if(a.t==='shoot'){if(!canShoot(b,s))return false;s.dfd=0;hit(b,s,e,1,'shoot');next(b,s);return after(st)}
+ if(a.t==='shoot'){if(!canShoot(b,s))return false;s.dfd=0;hit(b,s,e,1,'shoot');if(hasAb(s.u,'dbl')&&e.n>0&&s.n>0)hit(b,s,e,1,'shoot');next(b,s);return after(st)}
  if(a.t==='atk'){const R=breach(b,s),k=a.x+','+a.y;if(!R.has(k)||Math.max(Math.abs(a.x-e.x),Math.abs(a.y-e.y))!==1)return false;s.dfd=0;
-  if(a.x!==s.x||a.y!==s.y){fx(b,{k:'mv',id:s.id,fx:s.x,fy:s.y,tx:a.x,ty:a.y});s.x=a.x;s.y=a.y}
-  hit(b,s,e,U[s.u].r?.5:1,'atk');
-  if(e.n>0&&!e.ret&&s.n>0){e.ret=1;hit(b,e,s,U[e.u].r?.5:1,'ret')}if(s.n>0)next(b,s);else b.q.shift();return after(st)}
+  const dist=R.get(k)||0;if(a.x!==s.x||a.y!==s.y){fx(b,{k:'mv',id:s.id,fx:s.x,fy:s.y,tx:a.x,ty:a.y});s.x=a.x;s.y=a.y}
+  const m=(U[s.u].r?.5:1)*(hasAb(s.u,'charge')&&!hasAb(e.u,'anti')?1+.06*dist:1);
+  const strike=()=>{hit(b,s,e,m,'atk');if(hasAb(s.u,'sweep'))alive(b).filter(o=>o.side!==s.side&&o!==e&&adj(o,s)).forEach(o=>hit(b,s,o,m,'sweep'));
+   if(e.n>0&&s.n>0&&!hasAb(s.u,'noret')&&(hasAb(e.u,'retAll')||(e.ret||0)<(hasAb(e.u,'ret2')?2:1))){e.ret=(e.ret||0)+1;hit(b,e,s,U[e.u].r?.5:1,'ret')}};
+  strike();if(hasAb(s.u,'dbl')&&e.n>0&&s.n>0)strike();
+  if(s.n>0)next(b,s);else b.q.shift();return after(st)}
  return false;
 }
 function after(st){const b=st.bt;b.q=b.q.filter(id=>{const s=S(b,id);return s&&s.n>0});
  if(b.round>40){bLog(b,'הקרב נמשך יותר מדי, התוקפים נסוגים');alive(b,'a').forEach(s=>s.n=0)}
- if(!alive(b,'a').length||!alive(b,'d').length){endBattle(st);return true}if(!b.q.length){newRound(b);b.q=b.q.filter(id=>{const s=S(b,id);return s&&s.n>0});if(!alive(b,'a').length){endBattle(st);return true}}return true}
+ if(!alive(b,'a').length||!alive(b,'d').length){endBattle(st);return true}if(!b.q.length){newRound(b);b.q=b.q.filter(id=>{const s=S(b,id);return s&&s.n>0});if(!alive(b,'a').length||!alive(b,'d').length){endBattle(st);return true}if(!b.q.length)return after(st)}return true}
 function aiAct(b){
  const s=cur(b),en=alive(b).filter(e=>e.side!==s.side);if(!en.length)return{t:'def'};
  if(canCast(b,s))return{t:'cast'};
@@ -316,6 +387,8 @@ function aiAct(b){
  for(const k of['bless','dbless'])if(canSpell(b,s,k)&&alive(b,s.side).some(t=>lossOf(t)>.4))return{t:'spell',k};
  if(canSpell(b,s,'plague')&&en.length>=3)return{t:'spell',k:'plague'};
  if(canSpell(b,s,'curse')&&en.some(e=>e.n*U[e.u].hp>150&&!e.curse))return{t:'spell',k:'curse'};
+ if(canSpell(b,s,'fire')&&en.some(e=>e.n*U[e.u].hp>60))return{t:'spell',k:'fire'};
+ if(canSpell(b,s,'net')&&en.some(e=>e.n*U[e.u].hp*U[e.u].a>1500))return{t:'spell',k:'net'};
  if(canSpell(b,s,'sun')&&U[s.u].hp*s.n>200&&en.length)return{t:'spell',k:'sun'};
  const val=e=>{const[a,c]=dmgRange(b,s,e,1,canShoot(b,s)?'shoot':'melee');return(a+c)/2*(1+U[e.u].a/10)+e.n*U[e.u].hp*.05};
  if(canShoot(b,s)){let best=en[0];for(const e of en)if(val(e)>val(best))best=e;return{t:'shoot',tid:best.id}}
@@ -326,21 +399,23 @@ function aiAct(b){
  let bt=null;for(const[k,d]of R){if(!d)continue;const[x,y]=k.split(',').map(Number),md=Math.min(...en.map(e=>Math.max(Math.abs(e.x-x),Math.abs(e.y-y))));if(!bt||md<bt.md||(md===bt.md&&d<bt.d))bt={md,d,x,y}}
  return bt?{t:'move',x:bt.x,y:bt.y}:{t:'def'};
 }
+/* a hero that fled or surrendered goes back to its town with no moves left */
+function sendHome(st,h,army){const P=st.pl[h.p];if(!P.alive){killHero(st,h);return}h.x=-9;h.y=-9;const[x,y]=spawnSpot(st,h.p);h.x=x;h.y=y;h.mp=0;h.army=army}
 function endBattle(st){
- const b=st.bt,win=alive(b,'a').length?'a':'d',h=heroById(st,b.hid);
+ const b=st.bt,fl=b.fled,win=fl?(fl.side==='a'?'d':'a'):alive(b,'a').length?'a':'d',h=heroById(st,b.hid);
  if(h&&b.A.mana!=null)h.mana=Math.max(0,b.A.mana);{const d0=b.D.hid!=null?heroById(st,b.D.hid):null;if(d0&&b.D.mana!=null)d0.mana=Math.max(0,b.D.mana)}
  const surv=side=>{const arr=[];b.st.filter(s=>s.side===side&&s.n>0&&!s.mil).forEach(s=>addTo(arr,s.u,s.n,9));return arr};
  const loss=side=>{const m={};b.st.filter(s=>s.side===side).forEach(s=>{const l=s.n0-s.n;if(l>0)m[U[s.u].n]=(m[U[s.u].n]||0)+l});return Object.entries(m)};
  const khp=side=>b.st.filter(s=>s.side===side).reduce((t,s)=>t+(s.n0-s.n)*U[s.u].hp,0);
- const res={id:b.id,kind:b.kind,A:b.A.p,Dp:b.D.p,An:b.A.name,Dn:b.D.name,win,la:loss('a'),ld:loss('d'),xp:0};
+ const res={id:b.id,kind:b.kind,A:b.A.p,Dp:b.D.p,An:b.A.name,Dn:b.D.name,win,la:loss('a'),ld:loss('d'),xp:0,fled:fl?fl.side:'',surr:fl&&fl.surr?1:0};
  const dh=b.D.hid!=null?heroById(st,b.D.hid):null;
  if(win==='a'){h.army=surv('a').slice(0,7);res.xp=khp('d');gainXp(st,h,res.xp);
-  if(b.kind==='monster')st.objs=st.objs.filter(o=>o.id!==b.oid);
-  if(dh){dh.x=-9;dh.y=-9;const sp=[b.tx,b.ty];h.x=sp[0];h.y=sp[1];dh.x=sp[0];dh.y=sp[1];killHero(st,dh)}
+  if(b.kind==='monster'){const o=st.objs.find(o=>o.id===b.oid);if(o&&o.loot){const P=st.pl[h.p];RES.forEach(k=>P[k]+=o.loot[k]||0);res.loot=o.loot;if(o.art){h.arts.push(o.art);res.art=o.art}logf(st,h.nm+' בזז את '+o.bank)}st.objs=st.objs.filter(o=>o.id!==b.oid)}
+  if(dh){if(fl){sendHome(st,dh,fl.surr?surv('d').slice(0,7):[]);logf(st,dh.nm+(fl.surr?' נכנע וחזר הביתה':' נסוג הביתה בלי צבא'))}else{dh.x=-9;dh.y=-9;const sp=[b.tx,b.ty];h.x=sp[0];h.y=sp[1];dh.x=sp[0];dh.y=sp[1];killHero(st,dh)}}
   if(b.kind==='siege')eliminate(st,b.D.p,b.A.p);
   else logf(st,b.A.name+' ניצח את '+b.D.name);
   h.x=b.tx;h.y=b.ty;
- }else{killHero(st,h);logf(st,b.A.name+' הובס על ידי '+b.D.name);
+ }else{if(fl){sendHome(st,h,fl.surr?surv('a').slice(0,7):[]);logf(st,b.A.name+(fl.surr?' נכנע ל':' נסוג מ')+b.D.name)}else{killHero(st,h);logf(st,b.A.name+' הובס על ידי '+b.D.name)}
   if(b.kind==='monster'){const o=st.objs.find(o=>o.id===b.oid);if(o)o.n=alive(b,'d').reduce((t,s)=>t+s.n,0)}
   if(b.kind==='hero'&&dh){dh.army=surv('d').slice(0,7);res.xp=khp('a');gainXp(st,dh,res.xp)}
   if(b.kind==='siege'){const Q=st.pl[b.D.p],sv=surv('d');Q.gar=[];if(dh){dh.army=[];sv.forEach(a=>{if(!addTo(dh.army,a.u,a.n))addTo(Q.gar,a.u,a.n,9)});res.xp=khp('a');gainXp(st,dh,res.xp)}else Q.gar=sv}
@@ -367,12 +442,15 @@ function aiEco(st,p){
  const h=heroInTown(st,p);if(h)mergeGar(st,h);
  if(P.g>3000)upgradeTroops(st,p);
  if(!P.built&&!P.mk&&st.day>=6&&P.g>4000)build(st,p,'mk');
+ if(!P.built&&st.day>=5&&P.g>FORTC[Math.min(2,(P.fort||0)+1)].g+2500&&!canBuild(st,p,'fort'))build(st,p,'fort');
+ if(!P.built&&!P.sm&&st.day>=4&&P.g>3500)build(st,p,'sm');
+ for(const k of['bal','tent'])if(P.g>WM[k].c+2500&&!canBuyWM(st,p,k))buyWM(st,p,k);
  if(markets(st,p)){for(const r of['m','h','b'])if(P[r]<6&&P.g>4000)trade(st,p,r,5);
   const rich=['m','h','b'].sort((a,b)=>P[b]-P[a])[0],poor=['m','h','b'].sort((a,b)=>P[a]-P[b])[0];if(P[rich]>25&&P[poor]<6)exch(st,p,rich,poor,3)}
  P.heroes.forEach(x=>{while(x.picks&&x.picks.length)pickSkill(st,x,aiSkillPick(x))});
  P.aiDay=st.day;P.aiMv={};
 }
-const AISK=['offense','armor','archery','logistics','leader','wisdom','estates','scout'];
+const AISK=['offense','armor','archery','logistics','luck','leader','wisdom','estates','diplo','scout'];
 function aiSkillPick(h){const o=h.picks[0];return AISK.indexOf(o[0])<=AISK.indexOf(o[1]||o[0])?0:1}
 function aiGoal(st,h){
  const P=st.pl[h.p],team=teamOf(h.p),pow=armyPow(h.army),D=distMap(st,h);let best=null;
@@ -386,7 +464,13 @@ function aiGoal(st,h){
   else if(o.k==='tower'){if(!(o.vt||[]).includes(team))consider(o.x,o.y,7)}
   else if(o.k==='oasis'){if(h.oas!==st.day&&h.mp>=6)consider(o.x,o.y,4)}
   else if(o.k==='dwell'){if(o.av>0&&P.g>=U[o.u].c*Math.min(o.av,4)&&h.army.length<7||h.army.some(a=>a.u===o.u))consider(o.x,o.y,o.av>0&&P.g>=U[o.u].c*2?9:0)}
-  else if(o.k==='monster'){const mp=unitPow(o.u,o.n);if(pow>mp*1.5)consider(o.x,o.y,7+Math.min(14,mp/400))}
+  else if(o.k==='monster'){const mp=unitPow(o.u,o.n);if(pow>mp*1.5)consider(o.x,o.y,7+Math.min(14,mp/400)+(o.loot?25:0))}
+  else if(o.k==='tree'||o.k==='stone'){if(!h.vis.includes(o.id))consider(o.x,o.y,o.k==='tree'?24:14)}
+  else if(o.k==='mill'||o.k==='well'){if(o.wk!==wkOf(st))consider(o.x,o.y,o.k==='well'?8:o.n*1.4)}
+  else if(o.k==='witch'){if(!skl(h,o.s)&&Object.keys(h.sk).filter(k=>h.sk[k]>0).length<5)consider(o.x,o.y,9)}
+  else if(o.k==='stable'){if(h.stb!==wkOf(st)&&h.mp>=6)consider(o.x,o.y,4)}
+  else if(o.k==='mwell'){if(h.mwl!==st.day&&h.mana<hMana(h)*.5)consider(o.x,o.y,4)}
+  else if(o.k==='prison'){if(P.heroes.length<MAXHEROES&&freeName(st,h.p).length)consider(o.x,o.y,28)}
  }
  for(const e of allHeroes(st)){if(teamOf(e.p)===team)continue;if(castleAt(st,e.x,e.y)>=0)continue;if(pow>armyPow(e.army)*1.35)consider(e.x,e.y,30)}
  for(let q=0;q<st.n;q++){if(!st.pl[q].alive||teamOf(q)===team)continue;if(pow>townPow(st,q)*1.15)consider(CAST[q][0],CAST[q][1],70)}
@@ -401,4 +485,4 @@ function aiPlan(st,p){
  for(const h of P.heroes){const k=P.aiMv[h.id]||0;if(h.mp<2||k>=6)continue;P.aiMv[h.id]=k+1;const path=aiGoal(st,h);if(path&&planMove(st,h,path).ok)return{t:'move',hid:h.id,path};P.aiMv[h.id]=99}
  return{t:'end'};
 }
-if(typeof module!=='undefined')module.exports={FARD,FARM,farShot,dmgRange,MKC,rate,exch,useGame,setDims,SIZES,MAPT,SK,SPL,UPC,pickSkill,canSpell,trade,markets,recruitDwell,dwellMax,upgradeTroops,upgradeCost,hMana,skl,unitKey,get W(){return W},get H(){return H},get CAST(){return CAST},ART,artTxt,hAtk,hDef,hMP,updFog,visSet,aiPlan,aiEco,aiGoal,armyPow,townPow,MP,BW,BH,U,FAC,genMap,newGame,mapPath,planMove,commitMove,endTurn,startTurn,build,canBuild,recruit,maxRecruit,hire,canHire,bAct,aiAct,cur,heroAt,heroById,objAt,targetKind,allHeroes,idx,COST,teamOf,castleAt,heroInTown};
+if(typeof module!=='undefined')module.exports={ABN,hasAb,SPEC,specOf,specTxt,WM,canBuyWM,buyWM,moveStack,giveArt,canMeet,canFlee,canSurr,surrCost,FORTC,WEV,wevTxt,wkOf,need,newWeek,FARD,FARM,farShot,dmgRange,MKC,rate,exch,useGame,setDims,SIZES,MAPT,SK,SPL,UPC,pickSkill,canSpell,trade,markets,recruitDwell,dwellMax,upgradeTroops,upgradeCost,hMana,skl,unitKey,get W(){return W},get H(){return H},get CAST(){return CAST},ART,artTxt,hAtk,hDef,hMP,updFog,visSet,aiPlan,aiEco,aiGoal,armyPow,townPow,MP,BW,BH,U,FAC,genMap,newGame,mapPath,planMove,commitMove,endTurn,startTurn,build,canBuild,recruit,maxRecruit,hire,canHire,bAct,aiAct,cur,heroAt,heroById,objAt,targetKind,allHeroes,idx,COST,teamOf,castleAt,heroInTown};
