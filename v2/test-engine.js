@@ -13,8 +13,8 @@ for(const n of [2,4])for(let seed=1;seed<46;seed++){
   const p=st.turn,P=st.pl[p];
   P.heroes.forEach(h=>{while(h.picks.length){E.pickSkill(st,h,Math.random()<.5?0:1);skills++}});
   for(let i=5;i>=0;i--)E.recruit(st,p,i,1e9);
-  for(const w of['hall',1,2,3,4,5,'u0','u1','u2','u3','u4','u5'])if(!E.canBuild(st,p,w)){E.build(st,p,w);break}
-  ups+=E.upgradeTroops(st,p);if(E.markets(st,p))trades+=E.trade(st,p,'b',2)+E.trade(st,p,'m',1,true);
+  for(const w of['hall',1,2,3,4,5,'mk','u0','u1','u2','u3','u4','u5'])if(!E.canBuild(st,p,w)){E.build(st,p,w);break}
+  ups+=E.upgradeTroops(st,p);if(E.markets(st,p)){trades+=E.trade(st,p,'b',2)+E.trade(st,p,'m',1,true)+E.exch(st,p,'h','b',1);const g0=P.g;if(E.exch(st,p,'g','g',1))throw 'self trade'}
   P.heroes.forEach(h=>{const o=E.objAt(st,h.x,h.y);if(o&&o.k==='dwell')dwells+=E.recruitDwell(st,h,o.id,1e9);h.army.forEach(a=>{if(E.U[a.u].up)upU++})});
   if(P.heroes.length<2&&!E.canHire(st,p))E.hire(st,p);
   for(const h of [...P.heroes])for(let mv=0;mv<5&&st.status==='playing';mv++){

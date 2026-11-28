@@ -223,7 +223,7 @@ function renderSide(){
   <div class="box"><h3>האחרים</h3>${others||'<p class="mute" style="margin:0">—</p>'}</div>
   <div class="box"><h3>יומן</h3><ul class="log">${st.log.slice().reverse().map(l=>`<li>${esc(l)}</li>`).join('')}</ul></div>`;
  $('#side').querySelectorAll('[data-hero]').forEach(b=>b.onclick=()=>{selHeroId=+b.dataset.hero;preview=null;renderSide();drawMap();centerSelected()});
- $('#castleBtn').onclick=()=>{ovKind='castle';renderOv()};
+ $('#castleBtn').onclick=()=>{(townView='hall',ovKind='castle');renderOv()};
  if($('#dwellBtn'))$('#dwellBtn').onclick=()=>{ovKind='dwell';ovDwell=onO.id;renderOv()};
  if($('#pickBtn'))$('#pickBtn').onclick=()=>{ovKind='skill';renderOv()};
  $('#drawerEnd').disabled=!can;
@@ -315,7 +315,7 @@ function maybeCenter(){const h=selectedHero();const ck=st.day+':'+st.turn+':'+(h
 $('#map').addEventListener('click',e=>{
  if(!st||st.status==='over')return;const r=e.currentTarget.getBoundingClientRect(),tx=Math.floor((e.clientX-r.left)/T),ty=Math.floor((e.clientY-r.top)/T);
  if(!inb(tx,ty))return;const p=actor(),mine=st.pl[p]&&st.pl[p].heroes.find(h=>h.x===tx&&h.y===ty);
- if(mine){const was=selHeroId===mine.id;selHeroId=mine.id;preview=null;if(was&&myTurn()&&mine.x===CAST[p][0]&&mine.y===CAST[p][1]){ovKind='castle';renderOv();return}renderSide();drawMap();return}
+ if(mine){const was=selHeroId===mine.id;selHeroId=mine.id;preview=null;if(was&&myTurn()&&mine.x===CAST[p][0]&&mine.y===CAST[p][1]){(townView='hall',ovKind='castle');renderOv();return}renderSide();drawMap();return}
  if(!myTurn()){if(st.status==='playing'&&mode==='net')toast('לא התור שלך');return}
  const h=selectedHero();if(!h)return toast('אין גיבור לזוז');
  const kind=targetKind(st,h,tx,ty);if(kind==='ally'){preview=null;render();return toast('שם עומד בעל ברית')}if(kind==='friend'){preview=null;render();return toast('שם עומד גיבור שלך')}
@@ -386,7 +386,7 @@ function walk(h,path,plan,done){
 function go(){
  const h=selectedHero();if(!h||!preview)return;const path=preview.path,plan=planMove(st,h,path);if(!plan.ok){toast(plan.msg);return}
  preview=null;hideTip();
- walk(h,path,plan,r=>{if(r.msg)toast(r.msg);if(!r.battle&&st.pl[h.p]&&st.pl[h.p].heroes.includes(h)&&h.mp<2)groan();if(r.castle)ovKind='castle';if(r.dwell){ovKind='dwell';ovDwell=r.dwell}save();queued=null;render();pump()});
+ walk(h,path,plan,r=>{if(r.msg)toast(r.msg);if(!r.battle&&st.pl[h.p]&&st.pl[h.p].heroes.includes(h)&&h.mp<2)groan();if(r.castle)(townView='hall',ovKind='castle');if(r.dwell){ovKind='dwell';ovDwell=r.dwell}save();queued=null;render();pump()});
 }
 /* computer player in "one computer" mode: one step at a time, so moves and battles animate */
 let aiBusy=false;
@@ -402,7 +402,7 @@ function aiPump(){
 }
 
 /* ---------- castle & modals ---------- */
-function renderOv(){
+function renderOv(){$('#sheet').classList.remove('town');
  const ov=$('#ov'),sh=$('#sheet');
  if(st&&st.status==='over'){ov.hidden=false;const w=st.winner,fn=w>=0?FAC[w]:null;
   sh.innerHTML=`<div style="text-align:center;padding:10px">${fn?crest(fn.col).replace('class="crest"','class="crest" style="width:90px;height:100px"'):''}<h1>${fn?esc(fn.n)+' ניצחו!':'המשחק נגמר'}</h1><p>ביום ${st.day}.</p><button class="gold" id="ovLobby">חזרה ללובי</button></div>`;
@@ -429,36 +429,129 @@ function renderOv(){
  if(ovKind==='castle'&&st){ov.hidden=false;castleHtml();return}
  ov.hidden=true;
 }
+/* ---------- town screen: a drawn town; click a building to enter it ---------- */
+let townView='hall';
+const TOWN_SLOTS={hall:[500,318,1.25],d0:[128,452,.95],d1:[318,446,1],d2:[236,268,.78],d3:[772,266,.82],d4:[84,312,.74],d5:[926,316,.82],tavern:[680,450,.95],mk:[870,458,.95]};
+const ART_H={plot:90,tents:100,houses:118,palace:175,pen:82,armory:100,range:92,tabernacle:86,caravan:112,pillars:150,temple:140,featherTent:112,giantTower:216,tavern:116,market:72};
+function svgGrad(id,a,b,v){return`<linearGradient id="${id}" x1="0" y1="0" x2="${v?0:1}" y2="${v?1:0}"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`}
+/* each drawer returns SVG centered at x=0, ground y=0, about 160 wide */
+const BART={
+ plot:()=>`<ellipse cx="0" cy="-6" rx="70" ry="18" fill="rgba(80,55,25,.25)" stroke="#6b4f2a" stroke-width="3" stroke-dasharray="10 8"/><g transform="translate(0,-40)"><rect x="-3" y="-30" width="6" height="40" fill="#6b4a2a"/><rect x="-30" y="-36" width="60" height="22" rx="4" fill="#e9dcc0" stroke="#6b4f2a" stroke-width="2"/><path d="M-12 -28 l10 8 M-12 -20 l14 -6" stroke="#6b4a2a" stroke-width="3"/></g>`,
+ tents:(c)=>`${[-60,0,58].map((x,i)=>`<path d="M${x-34} 0 L${x} -${58+i%2*14} L${x+34} 0Z" fill="${i===1?c:'#e8dcc2'}" stroke="#5a4426" stroke-width="2"/><path d="M${x-6} 0 L${x} -24 L${x+6} 0Z" fill="#3a2814"/>`).join('')}<circle cx="-92" cy="-10" r="10" fill="#8a7a5c" stroke="#4d3b20" stroke-width="2"/>`,
+ houses:(c)=>`${[[-70,-56,52],[-14,-80,60],[46,-60,58]].map(([x,h,w])=>`<rect x="${x}" y="${h}" width="${w}" height="${-h}" fill="url(#mud)" stroke="#6b4f2a" stroke-width="2"/><rect x="${x-3}" y="${h-6}" width="${w+6}" height="8" fill="#b59766"/><rect x="${x+w/2-6}" y="-22" width="12" height="22" fill="#3a2814"/><rect x="${x+8}" y="${h+14}" width="9" height="9" fill="#3a2814"/>`).join('')}<path d="M16 -80 v-34" stroke="#4a331d" stroke-width="3"/><path d="M16 -114 h26 l-6 8 l6 8 h-26z" fill="${c}"/>`,
+ palace:(c)=>`<rect x="-100" y="-78" width="200" height="78" fill="url(#stone)" stroke="#5a4426" stroke-width="2"/>${[-100,-66,-32,2,36,70].map(x=>`<rect x="${x}" y="-90" width="22" height="14" fill="#cdb88a" stroke="#5a4426" stroke-width="1.5"/>`).join('')}
+  <rect x="-130" y="-122" width="40" height="122" fill="url(#stone)" stroke="#5a4426" stroke-width="2"/><rect x="90" y="-122" width="40" height="122" fill="url(#stone)" stroke="#5a4426" stroke-width="2"/>
+  <rect x="-44" y="-146" width="88" height="70" fill="url(#stone)" stroke="#5a4426" stroke-width="2"/><path d="M-50 -146 h100 l-50 -26z" fill="${c}" stroke="#3a2814" stroke-width="2"/>
+  <path d="M-20 0 v-40 a20 20 0 0 1 40 0 v40z" fill="#3a2814"/><rect x="-14" y="-124" width="10" height="16" fill="#3a2814"/><rect x="4" y="-124" width="10" height="16" fill="#3a2814"/>
+  <path d="M-110 -122 v-40" stroke="#4a331d" stroke-width="3"/><path d="M-110 -162 h30 l-7 9 l7 9 h-30z" fill="${c}"/><path d="M110 -122 v-40" stroke="#4a331d" stroke-width="3"/><path d="M110 -162 h30 l-7 9 l7 9 h-30z" fill="${c}"/>`,
+ pen:(c)=>`<rect x="20" y="-56" width="52" height="56" fill="url(#mud)" stroke="#6b4f2a" stroke-width="2"/><path d="M14 -56 L46 -78 L78 -56z" fill="#8a6a3e"/><rect x="38" y="-24" width="14" height="24" fill="#3a2814"/>
+  ${[-80,-60,-40,-20,0].map(x=>`<rect x="${x}" y="-30" width="5" height="30" fill="#7a5230"/>`).join('')}<rect x="-82" y="-26" width="88" height="4" fill="#7a5230"/><rect x="-82" y="-14" width="88" height="4" fill="#7a5230"/>
+  ${[[-62,-8],[-36,-6],[-50,-2]].map(([x,y])=>`<ellipse cx="${x}" cy="${y-6}" rx="10" ry="7" fill="#f2ece0" stroke="#8a826f"/><circle cx="${x+9}" cy="${y-9}" r="3.5" fill="#3a2814"/>`).join('')}`,
+ armory:(c)=>`<rect x="-62" y="-80" width="124" height="80" fill="url(#stone)" stroke="#5a4426" stroke-width="2"/><path d="M-70 -80 h140 l-14 -18 h-112z" fill="#8a6a3e"/><rect x="-14" y="-38" width="28" height="38" fill="#3a2814"/>
+  ${[-48,-36,36,48].map(x=>`<path d="M${x} 0 v-64" stroke="#7a5230" stroke-width="3"/><path d="M${x-4} -64 l4 -12 l4 12z" fill="#c99a4e"/>`).join('')}<circle cx="0" cy="-60" r="12" fill="${c}" stroke="#c99a4e" stroke-width="3"/>`,
+ range:(c)=>`<rect x="-80" y="-48" width="62" height="48" fill="url(#mud)" stroke="#6b4f2a" stroke-width="2"/><path d="M-86 -48 h74 l-37 -22z" fill="#8a6a3e"/>
+  ${[20,62].map(x=>`<path d="M${x} 0 l8 -40 l8 40" stroke="#7a5230" stroke-width="3" fill="none"/><circle cx="${x+8}" cy="-48" r="16" fill="#f2ece0" stroke="#8a2a20" stroke-width="3"/><circle cx="${x+8}" cy="-48" r="9" fill="none" stroke="#8a2a20" stroke-width="3"/><circle cx="${x+8}" cy="-48" r="3" fill="#8a2a20"/>`).join('')}<path d="M-50 -70 v-20" stroke="#4a331d" stroke-width="2.5"/><path d="M-50 -90 h20 l-5 6 l5 6 h-20z" fill="${c}"/>`,
+ tabernacle:(c)=>`${Array.from({length:13},(_,i)=>`<rect x="${-96+i*16}" y="-34" width="3" height="34" fill="#c9b58a"/>`).join('')}<rect x="-96" y="-32" width="195" height="24" fill="#f4efe2" stroke="#b8a982"/>
+  <rect x="-40" y="-82" width="80" height="58" fill="#f4efe2" stroke="#8a7a5c" stroke-width="2"/><rect x="-40" y="-82" width="80" height="10" fill="${c}"/><rect x="-40" y="-64" width="80" height="5" fill="#7a3a8a"/><rect x="-40" y="-54" width="80" height="5" fill="#a5302a"/><rect x="-10" y="-46" width="20" height="22" fill="#3a2814"/>`,
+ caravan:(c)=>`<rect x="-84" y="-74" width="168" height="74" fill="url(#mud)" stroke="#6b4f2a" stroke-width="2"/><rect x="-88" y="-82" width="176" height="10" fill="#b59766"/><path d="M-24 0 v-36 a24 24 0 0 1 48 0 v36z" fill="#3a2814"/>
+  ${[-64,48].map(x=>`<rect x="${x}" y="-56" width="14" height="14" fill="#3a2814"/>`).join('')}<path d="M-84 -82 v-26" stroke="#4a331d" stroke-width="2.5"/><path d="M-84 -108 h22 l-5 6 l5 6 h-22z" fill="${c}"/>
+  <g transform="translate(110,0)"><ellipse cx="0" cy="-26" rx="22" ry="10" fill="#c79a5c"/><ellipse cx="-2" cy="-34" rx="10" ry="9" fill="#c79a5c"/><path d="M16 -30 q10 -4 8 -22" stroke="#c79a5c" stroke-width="7" fill="none"/>${[-14,-6,8,14].map(x=>`<path d="M${x} -18 v18" stroke="#a87c44" stroke-width="4"/>`).join('')}</g>`,
+ pillars:(c)=>`<rect x="-70" y="-14" width="140" height="14" fill="#cdb88a" stroke="#5a4426"/>${[-50,-16,18,52].map(x=>`<rect x="${x-8}" y="-104" width="16" height="90" fill="url(#col)" stroke="#5a4426" stroke-width="1.5"/>`).join('')}<rect x="-74" y="-118" width="148" height="16" fill="#cdb88a" stroke="#5a4426" stroke-width="2"/><path d="M-74 -118 L0 -146 L74 -118z" fill="${c}" stroke="#3a2814" stroke-width="2"/>`,
+ temple:(c)=>`<rect x="-84" y="-12" width="168" height="12" fill="#cdb88a" stroke="#5a4426"/>${[-66,-38,-10,18,46,70].map(x=>`<rect x="${x-6}" y="-92" width="12" height="80" fill="url(#col)" stroke="#5a4426" stroke-width="1.2"/>`).join('')}<rect x="-90" y="-104" width="180" height="14" fill="#cdb88a" stroke="#5a4426" stroke-width="2"/><path d="M-90 -104 L0 -136 L90 -104z" fill="${c}" stroke="#3a2814" stroke-width="2"/><path d="M-12 -118 q12 -12 24 0 q-12 8 -24 0z M12 -118 l8 -5 v10z" fill="#e3c26a"/>`,
+ featherTent:(c)=>`<path d="M-70 0 L0 -84 L70 0Z" fill="${c}" stroke="#5a4426" stroke-width="2"/><path d="M-10 0 L0 -30 L10 0Z" fill="#3a2814"/>${[-3,-2,-1,0,1,2,3].map(i=>`<ellipse cx="${i*7}" cy="-96" rx="3" ry="14" transform="rotate(${i*12} ${i*7} -84)" fill="${i%2?'#f4efe2':'#e8c27a'}"/>`).join('')}`,
+ giantTower:(c)=>`<rect x="-34" y="-170" width="68" height="170" fill="url(#stone)" stroke="#5a4426" stroke-width="2"/>${[-34,-14,6,26].map(x=>`<rect x="${x}" y="-184" width="12" height="16" fill="#cdb88a" stroke="#5a4426"/>`).join('')}<rect x="-10" y="-130" width="20" height="30" fill="#3a2814"/><rect x="-14" y="-44" width="28" height="44" fill="#3a2814"/><path d="M0 -184 v-30" stroke="#4a331d" stroke-width="3"/><path d="M0 -214 h28 l-7 8 l7 8 h-28z" fill="${c}"/>`,
+ tavern:(c)=>`<rect x="-66" y="-70" width="132" height="70" fill="url(#mud)" stroke="#6b4f2a" stroke-width="2"/><path d="M-74 -70 L0 -112 L74 -70z" fill="#8a5a2b" stroke="#4d3b20" stroke-width="2"/><rect x="-14" y="-40" width="28" height="40" fill="#3a2814"/>
+  <rect x="-52" y="-52" width="20" height="16" fill="#f6c85f"/><rect x="32" y="-52" width="20" height="16" fill="#f6c85f"/><path d="M66 -60 h22" stroke="#4a331d" stroke-width="3"/><rect x="72" y="-58" width="26" height="22" rx="3" fill="#e9dcc0" stroke="#4d3b20" stroke-width="2"/><path d="M80 -52 h10 v10 h-10z M90 -49 h3 v5 h-3" fill="#c07a3a"/>`,
+ market:(c)=>`${[-70,0,70].map((x,i)=>`<rect x="${x-30}" y="-46" width="60" height="46" fill="#a8743f" stroke="#5a3d22" stroke-width="2"/><path d="M${x-36} -46 h72 l-8 -22 h-56z" fill="${i===1?c:i?'#c0392b':'#e8b923'}" stroke="#5a3d22" stroke-width="2"/>${[0,1,2,3].map(k=>`<path d="M${x-28+k*14} -68 l-2 22" stroke="rgba(255,255,255,.45)" stroke-width="5"/>`).join('')}`).join('')}
+  <circle cx="-80" cy="-28" r="8" fill="#e8b923" stroke="#8a6410"/><circle cx="-62" cy="-30" r="7" fill="#e8b923" stroke="#8a6410"/><rect x="-14" y="-34" width="28" height="20" fill="#c07a3a"/><path d="M58 -30 h24 l-4 16 h-16z" fill="#d6c7a6"/><ellipse cx="70" cy="-30" rx="12" ry="4" fill="#8e1f2a"/>`
+};
+const DWART={i:['pen','armory','range','tabernacle','caravan','pillars'],p:['tents','range','featherTent','temple','caravan','giantTower']};
+function townBuildings(p){
+ const P=st.pl[p],F=FAC[teamOf(p)];const out=[];
+ out.push({key:'hall',name:HALL[P.hall].n,built:true,art:P.hall===0?'tents':P.hall===1?'houses':'palace'});
+ for(let i=0;i<6;i++)out.push({key:'d'+i,name:DWN[F.k][i],built:!!P.dw[i],up:!!(P.up&&P.up[i]),art:DWART[F.k][i],i});
+ out.push({key:'tavern',name:'הפונדק',built:true,art:'tavern'});
+ out.push({key:'mk',name:'בית המסחר',built:!!P.mk,art:'market'});
+ return out;
+}
+function townSVG(p){
+ const F=FAC[teamOf(p)],col=F.col,isr=teamOf(p)===0;
+ const sky=isr?['#9fc8e8','#f6e3b0']:['#e8a46a','#f6d9a0'];
+ const bs=townBuildings(p).sort((a,b)=>TOWN_SLOTS[a.key][1]-TOWN_SLOTS[b.key][1]);
+ const g=bs.map(b=>{const[x,y,s]=TOWN_SLOTS[b.key];const sel=townView===b.key;const art=b.built?BART[b.art](col):BART.plot();
+  return`<g class="tb${sel?' sel':''}${b.built?'':' plot'}" data-tb="${b.key}" role="button" tabindex="0" aria-label="${esc(b.name)}${b.built?'':' (לא נבנה)'}" transform="translate(${x},${y}) scale(${s})">
+   <rect x="${b.key==='hall'?-140:-100}" y="${b.key==='hall'?-190:-160}" width="${b.key==='hall'?280:200}" height="${b.key==='hall'?220:190}" fill="transparent" pointer-events="all"/><ellipse cx="0" cy="2" rx="${b.key==='hall'?120:90}" ry="14" fill="rgba(0,0,0,.18)"/>${art}${b.up?`<path d="M0 -${(ART_H[b.art]||120)+30} l6 12 l13 2 l-10 9 l3 13 l-12 -7 l-12 7 l3 -13 l-10 -9 l13 -2z" fill="#f2c230" stroke="#7a5a10" stroke-width="1.5"/>`:''}
+   <g class="tl" transform="translate(0,26) scale(${1/s})"><rect x="-${b.name.length*6.2+12}" y="-15" width="${b.name.length*12.4+24}" height="26" rx="13" fill="${sel?'#ffe37a':'rgba(30,20,10,.72)'}"/><text x="0" y="4" text-anchor="middle" font-size="16" font-weight="700" fill="${sel?'#2a1c10':'#f6ead2'}">${esc(b.name)}</text></g></g>`}).join('');
+ return`<svg class="townsvg" viewBox="0 0 1000 520" xmlns="http://www.w3.org/2000/svg" direction="ltr"><defs>${svgGrad('sky',sky[0],sky[1],1)}${svgGrad('mud','#d9bf8e','#a8875a')}${svgGrad('stone','#ddd0b0','#9a8964')}${svgGrad('col','#f2ead6','#b8a982')}${svgGrad('gr','#c8b27c','#a48a58',1)}</defs>
+  <rect width="1000" height="520" fill="url(#sky)"/><circle cx="${isr?820:180}" cy="90" r="44" fill="#fff4cf" opacity=".9"/>
+  <path d="M0 210 Q140 150 300 196 T620 176 T1000 190 V520 H0Z" fill="#c9a86a" opacity=".8"/><path d="M0 240 Q220 200 460 232 T1000 226 V520 H0Z" fill="#b59a62"/>
+  <path d="M0 270 H1000 V520 H0Z" fill="url(#gr)"/><path d="M60 520 Q300 360 500 350 T940 520Z" fill="#d6c08a" opacity=".55"/>
+  ${g}
+  <path d="M0 506 h1000 v14 h-1000z" fill="#8f7a52"/>${Array.from({length:25},(_,i)=>`<rect x="${i*42}" y="496" width="26" height="12" fill="#a8916a"/>`).join('')}
+ </svg>`;
+}
+const resChips=P=>RES.map(k=>`<span class="chip"><span class="ico">${ICON[k]}</span>${P[k]}</span>`).join('');
+function buildBtn(p,w,can,label){const why=canBuild(st,p,w);return`<button class="gold" data-build="${w}" ${can&&!why?'':'disabled'} title="${esc(why)}">${why&&can?esc(why):label||'בנה'}</button>`}
+function unitCard(k){const u=U[k],vs=vsText(u);return`<div class="ucard"><canvas class="ucv" data-unit="${k}" width="110" height="110" aria-hidden="true"></canvas><div><b>${esc(u.n)}</b><br><small>חיים ${u.hp} · התקפה ${u.a} · הגנה ${u.d}<br>נזק ${rngT(u.mn,u.mx)} · מהירות ${u.sp}${u.r?' · יורה':''}${u.mor?' · מעלה מורל':''}${vs?'<br>'+esc(vs):''}</small></div></div>`}
+let mkFrom='b',mkTo='m',mkLots=1;
+function townPanel(p){
+ const P=st.pl[p],F=FAC[teamOf(p)],can=myTurn(),v=townView,inTown=heroInTown(st,p);
+ if(v==='hall'){
+  const list=[{w:'hall',n:P.hall<2?HALL[P.hall+1].n:null,c:P.hall<2?HALL[P.hall+1].c:null,info:P.hall<2?'הכנסה '+HALL[P.hall+1].inc+' זהב ליום':''},
+   ...[1,2,3,4,5].map(i=>({w:i,n:DWN[F.k][i],c:DWC[i],info:'מגייס '+U[F.k+(i+1)].n,done:P.dw[i]})),
+   {w:'mk',n:'בית המסחר',c:MKC,info:'מסחר במשאבים',done:P.mk},
+   ...[0,1,2,3,4,5].filter(i=>P.dw[i]).map(i=>({w:'u'+i,n:'שדרוג: '+U[F.k+(i+1)+'u'].n,c:UPC[i],info:'משדרג את '+DWN[F.k][i],done:P.up&&P.up[i]}))].filter(b=>b.n&&!b.done);
+  const gar=P.gar.length?P.gar.map(a=>`${esc(U[a.u].n)} ${a.n}`).join(' · '):'ריק';
+  return`<h3>${HALL[P.hall].n} · הכנסה ${income(st,p).g} זהב ליום</h3>
+  <p class="mute">אפשר לבנות מבנה אחד ביום.${P.built?' <b>היום כבר בנית.</b>':''} לחיצה על מבנה בציור נכנסת אליו.</p>
+  <div class="bld">${list.map(b=>`<div><b>${esc(b.n)}</b><small>${esc(b.info)}</small><small>${costTxt(b.c)}</small>${buildBtn(p,b.w,can)}</div>`).join('')||'<div><small>הכל נבנה!</small></div>'}</div>
+  <div class="row" style="gap:8px"><button class="gold sm" id="recAll" ${can?'':'disabled'}>גייס כמה שאפשר מכל המבנים</button>${upgradeCost(st,p)?`<button class="sm gold" id="upTroops" ${can?'':'disabled'}>שדרג את החיילים שבעיר (עד ${upgradeCost(st,p)} זהב)</button>`:''}</div>
+  <p style="margin-top:12px"><b>חיל מצב:</b> ${gar} ${inTown&&P.gar.length?'<button class="sm ghost" id="mergeBtn">העבר לגיבור שבעיר</button>':''}</p>
+  <p class="mute" style="margin:0">${inTown?'יש גיבור בעיר, החיילים מצטרפים ישר לצבא שלו.':'אין גיבור בעיר, החיילים נשארים בחיל המצב ויצטרפו כשהוא יחזור. חיל המצב גם מגן על העיר.'}</p>`}
+ if(v[0]==='d'){const i=+v[1],base=F.k+(i+1);
+  if(!P.dw[i])return`<h3>${esc(DWN[F.k][i])} <small>(עוד לא נבנה)</small></h3>${unitCard(base)}<p>עלות: ${costTxt(DWC[i])}</p>${buildBtn(p,i,can)}`;
+  const k=unitKey(st,p,i),mx=maxRecruit(st,p,i);
+  return`<h3>${esc(DWN[F.k][i])}${P.up&&P.up[i]?' <small>(משודרג)</small>':''}</h3>${unitCard(k)}
+  <p>${P.av[i]} זמינים לגיוס · ${U[k].c} זהב ליחידה · כל שבוע מגיעים ${U[base].g}</p>
+  <div class="row"><input type="number" min="0" max="${mx}" value="${mx}" id="rq${i}" aria-label="כמות" ${can&&mx?'':'disabled'}><button class="gold" data-rec="${i}" ${can&&mx?'':'disabled'}>גייס</button></div>
+  ${P.up&&P.up[i]?'':`<h3 style="margin-top:16px">שדרוג: ${esc(U[base+'u'].n)}</h3>${unitCard(base+'u')}<p>עלות: ${costTxt(UPC[i])}</p>${buildBtn(p,'u'+i,can,'בנה שדרוג')}`}`}
+ if(v==='tavern'){const whyHire=canHire(st,p),names=freeName(st,p);
+  return`<h3>הפונדק <small>(${P.heroes.length}/${MAXHEROES} גיבורים · ${HIRE} זהב)</small></h3><p class="mute">גיבור חדש מגיע עם 8 ${esc(U[F.k+'1'].n)}.</p>
+  <div class="bld">${names.length?names.map((nm,j)=>`<div><b>${esc(nm)}</b><button class="sm gold" data-hire="${j}" ${can&&!whyHire?'':'disabled'} title="${esc(whyHire)}">${whyHire&&can?esc(whyHire):'שכור'}</button></div>`).join(''):`<div><small>${esc(whyHire||'אין גיבורים פנויים')}</small></div>`}</div>`}
+ if(v==='mk'){
+  const mkBuild=`<p>בבית המסחר מחליפים משאבים: זהב, חלב, דבש וארד. כל שוק שכבשתם במפה משפר את השערים.</p><p>עלות: ${costTxt(MKC)}</p>${buildBtn(p,'mk',can)}`;
+  if(!P.mk&&!markets(st,p))return`<h3>בית המסחר <small>(עוד לא נבנה)</small></h3>${mkBuild}`;
+  const r=rate(st,p,mkFrom,mkTo),mxL=r?Math.floor(P[mkFrom]/r.give):0,lots=Math.max(0,Math.min(mkLots,mxL));
+  const pick=(side,cur)=>RES.map(k=>`<button class="rbtn${k===cur?' on':''}" data-mk="${side}:${k}" aria-pressed="${k===cur}"><span class="ico">${ICON[k]}</span>${RN[k]}<small>${P[k]}</small></button>`).join('');
+  return`${P.mk?'':`<div class="note"><b>בית המסחר בעיר עוד לא נבנה.</b> בינתיים סוחרים דרך השוק שכבשתם במפה.${mkBuild}</div>`}<h3>בית המסחר <small>(${markets(st,p)} מקומות מסחר: השערים משתפרים עם כל שוק במפה)</small></h3>
+  <div class="mkgrid"><div><b>נותנים</b><div class="rrow">${pick('from',mkFrom)}</div></div><div><b>מקבלים</b><div class="rrow">${pick('to',mkTo)}</div></div></div>
+  ${r?`<p class="mkrate">שער: ${r.give} ${RN[mkFrom]} ← ${r.get} ${RN[mkTo]}</p>
+  <div class="row"><input type="range" id="mkL" min="0" max="${mxL}" value="${lots}" aria-label="כמות" style="flex:1" ${can&&mxL?'':'disabled'}><b id="mkSum">${lots*r.give} ${RN[mkFrom]} ← ${lots*r.get} ${RN[mkTo]}</b></div>
+  <div class="row" style="margin-top:8px"><button class="gold" id="mkGo" ${can&&lots?'':'disabled'}>החלף</button><button class="ghost sm" id="mkMax" ${can&&mxL?'':'disabled'}>הכל</button></div>`:'<p class="mute">בחרו שני משאבים שונים.</p>'}`}
+ return'';
+}
 function castleHtml(){
- const p=actor(),P=st.pl[p],F=FAC[teamOf(p)],can=myTurn(),inTown=heroInTown(st,p);
- const blds=[{w:'hall',n:P.hall<2?HALL[P.hall+1].n:HALL[2].n,d:P.hall>=2,info:'הכנסה '+HALL[Math.min(2,P.hall+1)].inc+' זהב ליום',c:P.hall<2?HALL[P.hall+1].c:null},
-  ...[1,2,3,4,5].map(i=>({w:i,n:DWN[F.k][i],d:!!P.dw[i],info:'מגייס '+U[F.k+(i+1)].n,c:DWC[i]})),
-  ...[0,1,2,3,4,5].filter(i=>P.dw[i]).map(i=>({w:'u'+i,n:'שדרוג: '+U[F.k+(i+1)+'u'].n,d:!!(P.up&&P.up[i]),info:'במקום '+U[F.k+(i+1)].n+': חזקים יותר ומהירים יותר',c:UPC[i]}))];
- const bh=blds.map(b=>{const why=canBuild(st,p,b.w);return`<div class="${b.d?'done':''}"><b>${esc(b.n)}</b><small>${esc(b.info)}</small>${b.d?'<small>✓ נבנה</small>':`<small>${costTxt(b.c)}</small><button class="sm" data-build="${b.w}" ${can&&!why?'':'disabled'} title="${esc(why)}">${why&&can?esc(why):'בנה'}</button>`}</div>`}).join('');
- const rows=P.dw.map((d,i)=>{if(!d)return'';const k=unitKey(st,p,i),u=U[k],mx=maxRecruit(st,p,i),vs=vsText(u);
-  return`<tr><td><b>${esc(u.n)}</b><br><small>חיים ${u.hp} · ${u.a}/${u.d} · נזק ${rngT(u.mn,u.mx)} · מהירות ${u.sp}${u.r?' · יורה':''}${u.mor?' · מעלה מורל':''}${vs?'<br>'+esc(vs):''}</small></td><td class="n">${P.av[i]} זמינים<br><small>${u.c} זהב</small></td>
-  <td class="rec"><div class="row"><input type="number" min="0" max="${mx}" value="${mx}" id="rq${i}" aria-label="כמות" ${can&&mx?'':'disabled'}><button class="sm" data-rec="${i}" ${can&&mx?'':'disabled'}>גייס</button></div></td></tr>`}).join('');
- const gar=P.gar.length?P.gar.map(a=>`${esc(U[a.u].n)} ${a.n}`).join(' · '):'ריק';
- const whyHire=canHire(st,p),names=freeName(st,p);
- const tavern=names.length?names.map((nm,i)=>`<div><b>${esc(nm)}</b><small>${HIRE} זהב · מגיע עם 8 ${esc(U[F.k+'1'].n)}</small><button class="sm gold" data-hire="${i}" ${can&&!whyHire?'':'disabled'} title="${esc(whyHire)}">${whyHire&&can?esc(whyHire):'שכור'}</button></div>`).join(''):`<div><small>${esc(whyHire||'אין גיבורים פנויים')}</small></div>`;
- $('#sheet').innerHTML=`<div class="bhead"><div class="hcard">${crest(F.col)}<div><h2 style="margin:0">${esc(townName(p))}</h2><small>${HALL[P.hall].n} · ${RES.map(k=>P[k]+' '+RN[k]).join(' · ')}</small></div></div><button class="ghost sm" id="ovClose">סגור</button></div>
- ${can?'':'<p class="mute">אפשר להסתכל, אבל לבנות, לגייס ולשכור רק בתור שלך.</p>'}
- <h3>מבנים <small>(אחד ביום)</small></h3><div class="bld">${bh}</div>
- <div class="row" style="justify-content:space-between"><h3 style="margin:0">גיוס</h3><button class="gold sm" id="recAll" ${can?'':'disabled'}>גייס כמה שאפשר</button></div>
- <table><tbody>${rows}</tbody></table>
- ${upgradeCost(st,p)?`<p style="margin-top:10px"><button class="sm gold" id="upTroops" ${can?'':'disabled'}>שדרג את החיילים שבעיר</button> <small>עד ${upgradeCost(st,p)} זהב, לפי מה שיש</small></p>`:''}
- ${markets(st,p)?(()=>{const m=mktPrice(st,p);return`<h3 style="margin-top:16px">שוק <small>(${markets(st,p)} שווקים · קנייה ${m.buy} · מכירה ${m.sell} זהב ליחידה)</small></h3><table><tbody>${['m','h','b'].map(r=>`<tr><td><span class="ico">${ICON[r]}</span> <b>${RN[r]}</b> <small>יש ${P[r]}</small></td><td class="rec"><div class="row"><button class="sm" data-trade="${r}:1:0" ${can?'':'disabled'}>קנה 1</button><button class="sm" data-trade="${r}:5:0" ${can?'':'disabled'}>קנה 5</button><button class="sm ghost" data-trade="${r}:1:1" ${can?'':'disabled'}>מכור 1</button><button class="sm ghost" data-trade="${r}:5:1" ${can?'':'disabled'}>מכור 5</button></div></td></tr>`).join('')}</tbody></table>`})():''}
- <h3 style="margin-top:16px">פונדק <small>(${P.heroes.length}/${MAXHEROES} גיבורים · ${HIRE} זהב)</small></h3><div class="bld">${tavern}</div>
- <p style="margin-top:12px"><b>חיל מצב:</b> ${gar} ${inTown&&P.gar.length?'<button class="sm ghost" id="mergeBtn">העבר לגיבור שבעיר</button>':''}</p>
- <p class="mute" style="margin:0">${inTown?'יש גיבור בעיר, החיילים מצטרפים ישר לצבא שלו.':'אין גיבור בעיר, החיילים נשארים בחיל המצב ויצטרפו כשהוא יחזור. חיל המצב גם מגן על העיר.'}</p>`;
- $('#ovClose').onclick=()=>{ovKind=null;renderOv()};
- if($('#mergeBtn'))$('#mergeBtn').onclick=()=>{const h=heroInTown(st,p);if(h)mergeGar(st,h);save();render()};
- $('#recAll').onclick=()=>{let t=0;for(let i=5;i>=0;i--)t+=recruit(st,p,i,999999);if(t){toast('גויסו '+t+' חיילים');save()}else toast('אין מה לגייס');render()};
- if($('#upTroops'))$('#upTroops').onclick=()=>{const n=upgradeTroops(st,p);if(n){toast('שודרגו '+n+' חיילים');save()}else toast('אין מספיק זהב');render()};
- $('#sheet').querySelectorAll('[data-trade]').forEach(b=>b.onclick=()=>{const[r,n,sl]=b.dataset.trade.split(':');const k=trade(st,p,r,+n,sl==='1');if(k){toast((sl==='1'?'נמכרו ':'נקנו ')+k+' '+RN[r]);save()}else toast(sl==='1'?'אין מה למכור':'אין מספיק זהב');render()});
- $('#sheet').querySelectorAll('[data-build]').forEach(b=>b.onclick=()=>{const v=b.dataset.build,w=v==='hall'||v[0]==='u'?v:+v;if(build(st,p,w)){toast('נבנה!');save()}render()});
- $('#sheet').querySelectorAll('[data-rec]').forEach(b=>b.onclick=()=>{const i=+b.dataset.rec,n=+$('#rq'+i).value;const r=recruit(st,p,i,n);if(r){toast('גויסו '+r+' '+U[unitKey(st,p,i)].n);save()}render()});
- $('#sheet').querySelectorAll('[data-hire]').forEach(b=>b.onclick=()=>{const nm=freeName(st,p)[+b.dataset.hire];const h=hire(st,p,nm);if(!h)return toast(canHire(st,p)||'אי אפשר לשכור');selHeroId=h.id;toast(h.nm+' הצטרף');save();render()});
+ const p=actor(),P=st.pl[p],F=FAC[teamOf(p)],can=myTurn();
+ if(!townBuildings(p).some(b=>b.key===townView))townView='hall';
+ $('#sheet').classList.add('town');
+ $('#sheet').innerHTML=`<div class="bhead"><div class="hcard">${crest(F.col)}<div><h2 style="margin:0">${esc(townName(p))}</h2><div class="rrow">${resChips(P)}</div></div></div><button class="ghost sm" id="ovClose">סגור</button></div>
+ ${can?'':'<p class="mute" style="margin:4px 0">אפשר להסתכל, אבל לבנות, לגייס ולסחור רק בתור שלך.</p>'}
+ <div class="townwrap">${townSVG(p)}</div><div class="tpanel" id="tpanel">${townPanel(p)}</div>`;
+ {const tw=$('#sheet').querySelector('.townwrap');if(tw&&tw.scrollWidth>tw.clientWidth&&!tw._c){tw.scrollLeft=(tw.scrollWidth-tw.clientWidth)/2*(getComputedStyle(tw).direction==='rtl'?-1:1)}}
+ $('#sheet').querySelectorAll('canvas.ucv').forEach(c=>{const x=c.getContext('2d');x.clearRect(0,0,110,110);drawUnit(x,55,96,90,c.dataset.unit,F.col,{})});
+ const go=k=>{townView=k;castleHtml();const tp=$('#tpanel');if(tp&&innerWidth<900)tp.scrollIntoView({behavior:'smooth',block:'start'})};
+ $('#sheet').querySelectorAll('[data-tb]').forEach(g=>{g.onclick=()=>go(g.dataset.tb);g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go(g.dataset.tb)}}});
+ $('#ovClose').onclick=()=>{ovKind=null;$('#sheet').classList.remove('town');renderOv()};
+ const done=m=>{if(m)toast(m);save();render()};
+ if($('#mergeBtn'))$('#mergeBtn').onclick=()=>{const h=heroInTown(st,p);if(h)mergeGar(st,h);done()};
+ if($('#recAll'))$('#recAll').onclick=()=>{let t=0;for(let i=5;i>=0;i--)t+=recruit(st,p,i,999999);t?done('גויסו '+t+' חיילים'):(toast('אין מה לגייס'),render())};
+ if($('#upTroops'))$('#upTroops').onclick=()=>{const n=upgradeTroops(st,p);n?done('שודרגו '+n+' חיילים'):(toast('אין מספיק זהב'),render())};
+ $('#sheet').querySelectorAll('[data-build]').forEach(b=>b.onclick=()=>{const v=b.dataset.build,w=v==='hall'||v==='mk'||v[0]==='u'?v:+v;if(build(st,p,w))done('נבנה!');else render()});
+ $('#sheet').querySelectorAll('[data-rec]').forEach(b=>b.onclick=()=>{const i=+b.dataset.rec,n=+$('#rq'+i).value;const r=recruit(st,p,i,n);r?done('גויסו '+r+' '+U[unitKey(st,p,i)].n):render()});
+ $('#sheet').querySelectorAll('[data-hire]').forEach(b=>b.onclick=()=>{const nm=freeName(st,p)[+b.dataset.hire];const h=hire(st,p,nm);if(!h)return toast(canHire(st,p)||'אי אפשר לשכור');selHeroId=h.id;done(h.nm+' הצטרף')});
+ $('#sheet').querySelectorAll('[data-mk]').forEach(b=>b.onclick=()=>{const[s2,k]=b.dataset.mk.split(':');if(s2==='from')mkFrom=k;else mkTo=k;if(mkFrom===mkTo){if(s2==='from')mkTo=RES.find(r=>r!==k);else mkFrom=RES.find(r=>r!==k)}mkLots=1;castleHtml()});
+ const L=$('#mkL');if(L){const r=rate(st,p,mkFrom,mkTo);L.oninput=()=>{mkLots=+L.value;$('#mkSum').textContent=`${mkLots*r.give} ${RN[mkFrom]} ← ${mkLots*r.get} ${RN[mkTo]}`;$('#mkGo').disabled=!can||!mkLots};
+  $('#mkMax').onclick=()=>{L.value=L.max;L.oninput()};$('#mkGo').onclick=()=>{const n=exch(st,p,mkFrom,mkTo,mkLots);n?done('הוחלפו '+n*r.give+' '+RN[mkFrom]+' ב-'+n*r.get+' '+RN[mkTo]):(toast('אין מספיק '+RN[mkFrom]),render())}}
 }
 
 /* ---------- battle UI ---------- */

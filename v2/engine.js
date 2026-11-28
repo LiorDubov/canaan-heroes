@@ -174,10 +174,15 @@ function arrive(st,h,kind,x,y){
 function mergeGar(st,h){const P=st.pl[h.p];P.gar=P.gar.filter(a=>!addTo(h.army,a.u,a.n))}
 function income(st,p){const P=st.pl[p],r={g:HALL[P.hall].inc,m:0,h:0,b:0};for(const o of st.objs)if(o.k==='mine'&&o.o===p)r[o.r]+=MINC[o.r];P.heroes.forEach(h=>r.g+=150*skl(h,'estates'));return r}
 /* market: owning one lets you trade from the town */
-const markets=(st,p)=>st.objs.filter(o=>o.k==='market'&&o.o===p).length;
-const mktPrice=(st,p)=>{const k=Math.min(3,markets(st,p));return{buy:Math.round(260*(1-.08*(k-1))),sell:Math.round(70*(1+.15*(k-1)))}};
-function trade(st,p,r,n,sell){const P=st.pl[p];if(!markets(st,p)||!RES.includes(r)||r==='g')return 0;n=n|0;if(n<=0)return 0;const pr=mktPrice(st,p);
- if(sell){n=Math.min(n,P[r]);P[r]-=n;P.g+=n*pr.sell}else{n=Math.min(n,Math.floor(P.g/pr.buy));P.g-=n*pr.buy;P[r]+=n}return n}
+/* trading: the town's trading house (P.mk) and every market captured on the map each improve the rates */
+const MKC={g:1500,b:5};
+const markets=(st,p)=>st.objs.filter(o=>o.k==='market'&&o.o===p).length+(st.pl[p].mk?1:0);
+const mktPrice=(st,p)=>{const k=Math.min(4,Math.max(1,markets(st,p)));return{buy:Math.round(260*(1-.08*(k-1))),sell:Math.round(70*(1+.15*(k-1))),swap:Math.max(2,5-k)}};
+/* one trade "lot": what you give and what you get */
+function rate(st,p,from,to){const pr=mktPrice(st,p);if(from===to)return null;if(from==='g')return{give:pr.buy,get:1};if(to==='g')return{give:1,get:pr.sell};return{give:pr.swap,get:1}}
+function exch(st,p,from,to,lots){const P=st.pl[p];if(!markets(st,p)||!RES.includes(from)||!RES.includes(to))return 0;const r=rate(st,p,from,to);if(!r)return 0;
+ lots=Math.min(lots|0,Math.floor(P[from]/r.give));if(lots<=0)return 0;P[from]-=lots*r.give;P[to]+=lots*r.get;return lots}
+function trade(st,p,r,n,sell){if(r==='g')return 0;return sell?exch(st,p,r,'g',n):exch(st,p,'g',r,n)}
 /* neutral dwelling: hire monsters standing on it */
 function dwellMax(st,h,o){return o&&o.k==='dwell'&&h.x===o.x&&h.y===o.y?Math.max(0,Math.min(o.av,Math.floor(st.pl[h.p].g/U[o.u].c))):0}
 function recruitDwell(st,h,oid,n){const o=st.objs.find(q=>q.id===oid);n=Math.min(n|0,dwellMax(st,h,o));if(n<=0||!addTo(h.army,o.u,n))return 0;st.pl[h.p].g-=n*U[o.u].c;o.av-=n;logf(st,h.nm+' גייס '+n+' '+U[o.u].n);return n}
@@ -194,8 +199,8 @@ function startTurn(st,p){
 }
 function nextAlive(st,p){for(let i=1;i<=st.n;i++){const q=(p+i)%st.n;if(st.pl[q].alive)return q}return p}
 function endTurn(st){if(st.bt||st.status!=='playing')return false;const nx=nextAlive(st,st.turn);if(nx<=st.turn){st.day++;if((st.day-1)%7===0)st.objs.forEach(o=>{if(o.k==='dwell')o.av=Math.min(o.av+U[o.u].g,U[o.u].g*4)})}st.turn=nx;startTurn(st,nx);return true}
-function canBuild(st,p,w){const P=st.pl[p];let c;if(w==='hall'){if(P.hall>=2)return'נבנה הכל';c=HALL[P.hall+1].c}else if(typeof w==='string'&&w[0]==='u'){const i=+w[1];if(!P.up)P.up=[0,0,0,0,0,0];if(P.up[i])return'נבנה';if(!P.dw[i])return'דורש את המבנה הבסיסי';c=UPC[i]}else{if(P.dw[w])return'נבנה';if(!P.dw[w-1])return'דורש את המבנה הקודם';c=DWC[w]}if(P.built)return'כבר בנית היום';if(!afford(P,c))return'חסרים משאבים';return''}
-function build(st,p,w){if(canBuild(st,p,w))return false;const P=st.pl[p],f=FAC[teamOf(p)].k;if(typeof w==='string'&&w[0]==='u'){const i=+w[1];pay(P,UPC[i]);P.up[i]=1;logf(st,'שודרג: '+U[f+(i+1)+'u'].n+' ב'+townName(p))}else if(w==='hall'){pay(P,HALL[P.hall+1].c);P.hall++;logf(st,townName(p)+' הפכה ל'+HALL[P.hall].n)}else{pay(P,DWC[w]);P.dw[w]=1;P.av[w]+=U[f+(w+1)].g;logf(st,'נבנה '+DWN[f][w]+' ב'+townName(p))}P.built=1;return true}
+function canBuild(st,p,w){const P=st.pl[p];let c;if(w==='mk'){if(P.mk)return'נבנה';c=MKC}else if(w==='hall'){if(P.hall>=2)return'נבנה הכל';c=HALL[P.hall+1].c}else if(typeof w==='string'&&w[0]==='u'){const i=+w[1];if(!P.up)P.up=[0,0,0,0,0,0];if(P.up[i])return'נבנה';if(!P.dw[i])return'דורש את המבנה הבסיסי';c=UPC[i]}else{if(P.dw[w])return'נבנה';if(!P.dw[w-1])return'דורש את המבנה הקודם';c=DWC[w]}if(P.built)return'כבר בנית היום';if(!afford(P,c))return'חסרים משאבים';return''}
+function build(st,p,w){if(canBuild(st,p,w))return false;const P=st.pl[p],f=FAC[teamOf(p)].k;if(w==='mk'){pay(P,MKC);P.mk=1;logf(st,'נבנה בית מסחר ב'+townName(p))}else if(typeof w==='string'&&w[0]==='u'){const i=+w[1];pay(P,UPC[i]);P.up[i]=1;logf(st,'שודרג: '+U[f+(i+1)+'u'].n+' ב'+townName(p))}else if(w==='hall'){pay(P,HALL[P.hall+1].c);P.hall++;logf(st,townName(p)+' הפכה ל'+HALL[P.hall].n)}else{pay(P,DWC[w]);P.dw[w]=1;P.av[w]+=U[f+(w+1)].g;logf(st,'נבנה '+DWN[f][w]+' ב'+townName(p))}P.built=1;return true}
 const unitKey=(st,p,i)=>FAC[teamOf(p)].k+(i+1)+(st.pl[p].up&&st.pl[p].up[i]?'u':'');
 function maxRecruit(st,p,i){const P=st.pl[p],u=U[unitKey(st,p,i)];return P.dw[i]?Math.max(0,Math.min(P.av[i],Math.floor(P.g/u.c))):0}
 function recruit(st,p,i,n){
@@ -358,7 +363,9 @@ function aiEco(st,p){
  for(let i=5;i>=0;i--)recruit(st,p,i,1e9);
  const h=heroInTown(st,p);if(h)mergeGar(st,h);
  if(P.g>3000)upgradeTroops(st,p);
- if(markets(st,p))for(const r of['m','h','b'])if(P[r]<6&&P.g>4000)trade(st,p,r,5);
+ if(!P.built&&!P.mk&&st.day>=6&&P.g>4000)build(st,p,'mk');
+ if(markets(st,p)){for(const r of['m','h','b'])if(P[r]<6&&P.g>4000)trade(st,p,r,5);
+  const rich=['m','h','b'].sort((a,b)=>P[b]-P[a])[0],poor=['m','h','b'].sort((a,b)=>P[a]-P[b])[0];if(P[rich]>25&&P[poor]<6)exch(st,p,rich,poor,3)}
  P.heroes.forEach(x=>{while(x.picks&&x.picks.length)pickSkill(st,x,aiSkillPick(x))});
  P.aiDay=st.day;P.aiMv={};
 }
@@ -391,4 +398,4 @@ function aiPlan(st,p){
  for(const h of P.heroes){const k=P.aiMv[h.id]||0;if(h.mp<2||k>=6)continue;P.aiMv[h.id]=k+1;const path=aiGoal(st,h);if(path&&planMove(st,h,path).ok)return{t:'move',hid:h.id,path};P.aiMv[h.id]=99}
  return{t:'end'};
 }
-if(typeof module!=='undefined')module.exports={useGame,setDims,SIZES,MAPT,SK,SPL,UPC,pickSkill,canSpell,trade,markets,recruitDwell,dwellMax,upgradeTroops,upgradeCost,hMana,skl,unitKey,get W(){return W},get H(){return H},get CAST(){return CAST},ART,artTxt,hAtk,hDef,hMP,updFog,visSet,aiPlan,aiEco,aiGoal,armyPow,townPow,MP,BW,BH,U,FAC,genMap,newGame,mapPath,planMove,commitMove,endTurn,startTurn,build,canBuild,recruit,maxRecruit,hire,canHire,bAct,aiAct,cur,heroAt,heroById,objAt,targetKind,allHeroes,idx,COST,teamOf,castleAt,heroInTown};
+if(typeof module!=='undefined')module.exports={MKC,rate,exch,useGame,setDims,SIZES,MAPT,SK,SPL,UPC,pickSkill,canSpell,trade,markets,recruitDwell,dwellMax,upgradeTroops,upgradeCost,hMana,skl,unitKey,get W(){return W},get H(){return H},get CAST(){return CAST},ART,artTxt,hAtk,hDef,hMP,updFog,visSet,aiPlan,aiEco,aiGoal,armyPow,townPow,MP,BW,BH,U,FAC,genMap,newGame,mapPath,planMove,commitMove,endTurn,startTurn,build,canBuild,recruit,maxRecruit,hire,canHire,bAct,aiAct,cur,heroAt,heroById,objAt,targetKind,allHeroes,idx,COST,teamOf,castleAt,heroInTown};
