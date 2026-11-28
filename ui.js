@@ -45,7 +45,8 @@ function fart(){if(muted)return;const a=ac();if(!a||a.state!=='running')return;c
  const g=a.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.55,t+.03);
  for(let i=1;i<10;i++)g.gain.linearRampToValueAtTime(.25+Math.random()*.35,t+dur*i/10);g.gain.linearRampToValueAtTime(0,t+dur);
  o.connect(lp);n.connect(nf).connect(ng).connect(lp);lp.connect(g).connect(a.destination);o.start(t);n.start(t);o.stop(t+dur+.05);n.stop(t+dur+.05)}
-function groan(){if(muted)return;const a=ac();if(!a||a.state!=='running')return;const t=a.currentTime,dur=1.05;
+function say(w){try{const S=window.speechSynthesis;if(!S)return;S.cancel();const u=new SpeechSynthesisUtterance(w);u.lang='he-IL';u.rate=1.05;u.pitch=.8;u.volume=1;S.speak(u)}catch(e){}}
+function groan(){if(muted)return;setTimeout(()=>say('סעמק'),350);const a=ac();if(!a||a.state!=='running')return;const t=a.currentTime,dur=1.05;
  const o=a.createOscillator();o.type='sawtooth';o.frequency.setValueAtTime(175,t);o.frequency.linearRampToValueAtTime(205,t+.18);o.frequency.exponentialRampToValueAtTime(95,t+dur);
  const vib=a.createOscillator(),vg=a.createGain();vib.frequency.value=6;vg.gain.value=5;vib.connect(vg).connect(o.frequency);
  const g=a.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.35,t+.08);g.gain.linearRampToValueAtTime(.28,t+dur*.7);g.gain.linearRampToValueAtTime(0,t+dur);
