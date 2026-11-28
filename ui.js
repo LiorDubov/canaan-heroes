@@ -454,8 +454,8 @@ function renderOv(){$('#sheet').classList.remove('town');
   ${h.x===o.x&&h.y===o.y?`<div class="row"><input type="number" id="dwN" min="0" max="${mx}" value="${mx}" style="width:90px" aria-label="כמות" ${can&&mx?'':'disabled'}><button class="gold" id="dwGo" ${can&&mx?'':'disabled'}>גייס</button></div>`:'<p class="mute">הגיבור צריך לעמוד על המאורה.</p>'}`;
   $('#ovClose').onclick=()=>{ovKind=null;renderOv()};if($('#dwGo'))$('#dwGo').onclick=()=>{const n=recruitDwell(st,h,o.id,+$('#dwN').value);if(n){toast('גויסו '+n+' '+u.n);save()}else toast('אי אפשר לגייס (זהב או מקום בצבא)');ovKind=null;render()};return}}
  if(ovKind==='meet'&&st){const A=selectedHero(),B=heroById(st,ovMeet);if(!A||!B||!canMeet(st,A,B)||!myTurn()){ovKind=null}else{ov.hidden=false;
-  const col=(h,o)=>`<div class="card"><h3>${esc(h.nm)} <small>רמה ${h.lvl}</small></h3><div class="mrows">${h.army.map((a,i)=>`<div class="mrow"><span>${esc(U[a.u].n)} <b>${a.n}</b></span><span><button class="sm ghost" data-mv="${h.id}:${o.id}:${i}:1">1</button>${a.n>1?`<button class="sm ghost" data-mv="${h.id}:${o.id}:${i}:${Math.floor(a.n/2)}">חצי</button>`:''}<button class="sm gold" data-mv="${h.id}:${o.id}:${i}:${a.n}">הכל ←</button></span></div>`).join('')||'<p class="mute">אין צבא</p>'}</div>
-   ${h.arts.length?`<p style="margin:8px 0 4px"><small>חפצים</small></p><div class="arts">${h.arts.map((a,i)=>`<button class="art" data-ga="${h.id}:${o.id}:${i}" title="העבר ל${esc(o.nm)}">${ARTICON(a)} ${esc(ART[a].n)} ←</button>`).join('')}</div>`:''}</div>`;
+  const col=(h,o)=>`<div class="card"><h3>${esc(h.nm)} <small>רמה ${h.lvl}</small></h3><div class="mrows">${h.army.map((a,i)=>`<div class="mrow"><span>${esc(U[a.u].n)} <b>${a.n}</b></span><span><button class="sm ghost" data-mv="${h.id}:${o.id}:${i}:1">1</button>${a.n>1?`<button class="sm ghost" data-mv="${h.id}:${o.id}:${i}:${Math.floor(a.n/2)}">חצי</button>`:''}<button class="sm gold" data-mv="${h.id}:${o.id}:${i}:${a.n}">הכל ל${esc(o.nm)}</button></span></div>`).join('')||'<p class="mute">אין צבא</p>'}</div>
+   ${h.arts.length?`<p style="margin:8px 0 4px"><small>חפצים</small></p><div class="arts">${h.arts.map((a,i)=>`<button class="art" data-ga="${h.id}:${o.id}:${i}" title="העבר ל${esc(o.nm)}">${ARTICON(a)} ${esc(ART[a].n)}</button>`).join('')}</div>`:''}</div>`;
   $('#sheet').innerHTML=`<div class="bhead"><h2 style="margin:0">מפגש גיבורים</h2><button class="ghost sm" id="ovClose">סגור</button></div><p class="mute">מעבירים חיילים וחפצים בין גיבורים שעומדים זה ליד זה. לכל גיבור עד 7 סוגי חיילים, וחייבת להישאר לו לפחות יחידה אחת.</p>
    <div class="cards meet">${col(A,B)}${col(B,A)}</div>`;
   $('#ovClose').onclick=()=>{ovKind=null;renderOv()};
@@ -466,7 +466,7 @@ function renderOv(){$('#sheet').classList.remove('town');
 }
 /* ---------- town screen: a drawn town; click a building to enter it ---------- */
 let townView='hall';
-const TOWN_SLOTS={hall:[500,318,1.25],d0:[128,452,.95],d1:[318,446,1],d2:[236,268,.78],d3:[772,266,.82],d4:[84,312,.74],d5:[926,316,.82],tavern:[680,450,.95],mk:[870,458,.95],sm:[500,486,.72]};
+const TOWN_SLOTS={hall:[500,318,1.25],d0:[128,452,.95],d1:[318,446,1],d2:[236,268,.78],d3:[772,266,.82],d4:[84,312,.74],d5:[926,316,.82],tavern:[680,450,.95],mk:[870,458,.95],sm:[512,452,.72]};
 const ART_H={plot:90,tents:100,houses:118,palace:175,pen:82,armory:100,range:92,tabernacle:86,caravan:112,pillars:150,temple:140,featherTent:112,giantTower:216,tavern:116,market:72,smithy:96};
 function svgGrad(id,a,b,v){return`<linearGradient id="${id}" x1="0" y1="0" x2="${v?0:1}" y2="${v?1:0}"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`}
 /* each drawer returns SVG centered at x=0, ground y=0, about 160 wide */
