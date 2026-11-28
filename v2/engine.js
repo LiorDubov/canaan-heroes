@@ -53,6 +53,8 @@ const artTxt=a=>{const A=ART[a],t=[];if(A.atk)t.push('+'+A.atk+' התקפה');if
 const artSum=(h,k)=>(h.arts||[]).reduce((t,a)=>t+(ART[a]&&ART[a][k]||0),0);
 const hAtk=h=>h.atk+artSum(h,'atk'),hDef=h=>h.def+artSum(h,'def'),hMP=h=>MP+artSum(h,'mp')+3*skl(h,'logistics'),hMana=h=>20+10*skl(h,'wisdom');
 const FOGR=5;
+/* ranged units: beyond FARD tiles their shots lose 40% damage */
+const FARD=5,FARM=.6;
 function rng(seed){let a=seed>>>0;return()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}}
 const idx=(x,y)=>y*W+x,inb=(x,y)=>x>=0&&y>=0&&x<W&&y<H,mir=(x,y)=>[W-1-x,H-1-y];
 const cheb=(a,b,c,d)=>Math.max(Math.abs(a-c),Math.abs(b-d));
@@ -280,14 +282,15 @@ function newRound(b){b.round++;
  if(b.wall){if(b.round>=3&&!b.gate){b.gate=1;fx(b,{k:'gate'});bLog(b,'איל הניגוח פרץ את השער!')}
   const tg=alive(b,'a').sort((p,q)=>q.n*U[q.u].hp-p.n*U[p.u].hp)[0];
   if(tg&&b.tower){const d=b.tower,k=applyDmg(tg,d);fx(b,{k:'tower',d:tg.id,dmg:d,kill:k,dead:tg.n<=0?1:0});bLog(b,'המגדל ירה ב'+U[tg.u].n+': '+d+' נזק, '+k+' נפלו')}}const al=alive(b);al.forEach(s=>{s.ret=0;s.wt=0;s.mor=0});b.q=al.sort((x,y)=>U[y.u].sp-U[x.u].sp||(x.side<y.side?-1:x.side>y.side?1:0)).map(s=>s.id)}
+const farShot=(s,e)=>cheb(s.x,s.y,e.x,e.y)>FARD;
 function dmgMod(b,s,e,mult,kind){const ua=U[s.u],ud=U[e.u],A=ua.a+sideOf(b,s).atk;let D=ud.d+sideOf(b,e).def+sideOf(b,e).bonus;if(e.dfd)D=Math.round(D*1.5);
- if(b.buff[s.side])mult*=1.3;mult*=vsOf(s.u,e.u);const ks=sideOf(b,s).sk||{},kd=sideOf(b,e).sk||{};mult*=kind==='shoot'?1+.15*(ks.archery||0):1+.1*(ks.offense||0);mult*=1-.07*(kd.armor||0);if(s.curse)mult*=.7;const df=A-D;return mult*(df>0?1+.05*Math.min(df,60):1-.025*Math.min(-df,28))}
+ if(b.buff[s.side])mult*=1.3;mult*=vsOf(s.u,e.u);const ks=sideOf(b,s).sk||{},kd=sideOf(b,e).sk||{};mult*=kind==='shoot'?1+.15*(ks.archery||0):1+.1*(ks.offense||0);mult*=1-.07*(kd.armor||0);if(s.curse)mult*=.7;if(kind==='shoot'&&farShot(s,e))mult*=FARM;const df=A-D;return mult*(df>0?1+.05*Math.min(df,60):1-.025*Math.min(-df,28))}
 function dmgRange(b,s,e,mult,kind){const m=dmgMod(b,s,e,mult,kind),ua=U[s.u];return[Math.max(1,Math.round(s.n*ua.mn*m)),Math.max(1,Math.round(s.n*ua.mx*m))]}
 function calcDmg(b,s,e,mult,kind){const ua=U[s.u],m=dmgMod(b,s,e,mult,kind);let base=0;if(s.n<=10)for(let i=0;i<s.n;i++)base+=ua.mn+Math.floor(Math.random()*(ua.mx-ua.mn+1));else base=s.n*(ua.mn+Math.random()*(ua.mx-ua.mn));return Math.max(1,Math.round(base*m))}
 function applyDmg(e,d){const hp=U[e.u].hp,pool=(e.n-1)*hp+e.hp-d;if(pool<=0){const k=e.n;e.n=0;return k}const nn=Math.ceil(pool/hp),k=e.n-nn;e.n=nn;e.hp=pool-(nn-1)*hp;return k}
 function hit(b,s,e,mult,kind){const d=calcDmg(b,s,e,mult,kind==='shoot'?'shoot':'melee'),k=applyDmg(e,d),bonus=vsOf(s.u,e.u);
- fx(b,{k:'hit',a:s.id,d:e.id,dmg:d,kill:k,r:kind==='shoot'?1:0,ret:kind==='ret'?1:0,dead:e.n<=0?1:0,bonus:bonus>1?1:0});
- bLog(b,(kind==='ret'?'מכת נגד: ':'')+U[s.u].n+' ('+s.n+') פגעו ב'+U[e.u].n+': '+d+' נזק, '+k+' נפלו'+(bonus>1?' (יתרון!)':''))}
+ fx(b,{k:'hit',a:s.id,d:e.id,dmg:d,kill:k,r:kind==='shoot'?1:0,far:kind==='shoot'&&farShot(s,e)?1:0,ret:kind==='ret'?1:0,dead:e.n<=0?1:0,bonus:bonus>1?1:0});
+ bLog(b,(kind==='ret'?'מכת נגד: ':'')+U[s.u].n+' ('+s.n+') פגעו ב'+U[e.u].n+': '+d+' נזק, '+k+' נפלו'+(bonus>1?' (יתרון!)':'')+(kind==='shoot'&&farShot(s,e)?' (מרחוק -40%)':''))}
 function bAct(st,a){
  const b=st.bt;if(!b)return false;const s=cur(b);if(!s)return false;
  if(a.t==='cast'){if(!canCast(b,s))return false;b.cast[s.side]=1;b.buff[s.side]=1;const f=FAC[sideFac(b,s.side)];fx(b,{k:'cast',side:s.side,team:sideFac(b,s.side)});bLog(b,sideOf(b,s).name+': '+f.spell+'! +30% נזק לכל הקרב');return true}
@@ -398,4 +401,4 @@ function aiPlan(st,p){
  for(const h of P.heroes){const k=P.aiMv[h.id]||0;if(h.mp<2||k>=6)continue;P.aiMv[h.id]=k+1;const path=aiGoal(st,h);if(path&&planMove(st,h,path).ok)return{t:'move',hid:h.id,path};P.aiMv[h.id]=99}
  return{t:'end'};
 }
-if(typeof module!=='undefined')module.exports={MKC,rate,exch,useGame,setDims,SIZES,MAPT,SK,SPL,UPC,pickSkill,canSpell,trade,markets,recruitDwell,dwellMax,upgradeTroops,upgradeCost,hMana,skl,unitKey,get W(){return W},get H(){return H},get CAST(){return CAST},ART,artTxt,hAtk,hDef,hMP,updFog,visSet,aiPlan,aiEco,aiGoal,armyPow,townPow,MP,BW,BH,U,FAC,genMap,newGame,mapPath,planMove,commitMove,endTurn,startTurn,build,canBuild,recruit,maxRecruit,hire,canHire,bAct,aiAct,cur,heroAt,heroById,objAt,targetKind,allHeroes,idx,COST,teamOf,castleAt,heroInTown};
+if(typeof module!=='undefined')module.exports={FARD,FARM,farShot,dmgRange,MKC,rate,exch,useGame,setDims,SIZES,MAPT,SK,SPL,UPC,pickSkill,canSpell,trade,markets,recruitDwell,dwellMax,upgradeTroops,upgradeCost,hMana,skl,unitKey,get W(){return W},get H(){return H},get CAST(){return CAST},ART,artTxt,hAtk,hDef,hMP,updFog,visSet,aiPlan,aiEco,aiGoal,armyPow,townPow,MP,BW,BH,U,FAC,genMap,newGame,mapPath,planMove,commitMove,endTurn,startTurn,build,canBuild,recruit,maxRecruit,hire,canHire,bAct,aiAct,cur,heroAt,heroById,objAt,targetKind,allHeroes,idx,COST,teamOf,castleAt,heroInTown};
