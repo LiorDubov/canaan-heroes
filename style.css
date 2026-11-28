@@ -17,6 +17,8 @@ button.isr{background:var(--isr)}button.phi{background:var(--phi)}button.gold{ba
 button.sm{min-height:36px;padding:0 12px;font-size:14px}
 input{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1.5px solid var(--line);background:var(--panel);color:var(--ink);padding:0 12px;width:100%}
 small,.mute{color:var(--mute)}
+select{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1.5px solid var(--line);background:var(--panel);color:var(--ink);padding:0 10px}
+button.spell{background:#5b3f9a}
 [hidden]{display:none!important}
 #lobby{max-width:1100px;margin:0 auto;padding:clamp(20px,4vw,48px) max(4vw,16px)}
 .scene{width:100%;height:auto;display:block;border-radius:18px;margin-bottom:22px}
@@ -96,3 +98,4 @@ fieldset.cpu input{width:20px;min-height:20px;height:20px;margin:0}
  .drawer-h #drawerBtn{flex:1}
 }
 @media(prefers-reduced-motion:reduce){#sidecol{transition:none}}
+.ico svg{width:18px;height:18px;vertical-align:-3px}
