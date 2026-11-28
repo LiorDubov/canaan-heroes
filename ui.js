@@ -47,7 +47,6 @@ function fart(){if(muted)return;const a=ac();if(!a||a.state!=='running')return;c
  const g=a.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.55,t+.03);
  for(let i=1;i<10;i++)g.gain.linearRampToValueAtTime(.25+Math.random()*.35,t+dur*i/10);g.gain.linearRampToValueAtTime(0,t+dur);
  o.connect(lp);n.connect(nf).connect(ng).connect(lp);lp.connect(g).connect(a.destination);o.start(t);n.start(t);o.stop(t+dur+.05);n.stop(t+dur+.05)}
-function say(w){try{const S=window.speechSynthesis;if(!S)return;S.cancel();const u=new SpeechSynthesisUtterance(w);u.lang='he-IL';u.rate=1.05;u.pitch=.8;u.volume=1;S.speak(u)}catch(e){}}
 function groan(){if(muted)return;say('סעמק');return;const a=ac();if(!a||a.state!=='running')return;const t=a.currentTime,dur=1.05;
  const o=a.createOscillator();o.type='sawtooth';o.frequency.setValueAtTime(175,t);o.frequency.linearRampToValueAtTime(205,t+.18);o.frequency.exponentialRampToValueAtTime(95,t+dur);
  const vib=a.createOscillator(),vg=a.createGain();vib.frequency.value=6;vg.gain.value=5;vib.connect(vg).connect(o.frequency);
@@ -55,6 +54,37 @@ function groan(){if(muted)return;say('סעמק');return;const a=ac();if(!a||a.st
  const mix=a.createGain();mix.gain.value=1;
  [[600,8],[1050,10],[2400,12]].forEach(([f,q],i)=>{const bp=a.createBiquadFilter();bp.type='bandpass';bp.frequency.setValueAtTime(f,t);bp.frequency.linearRampToValueAtTime(f*.75,t+dur);bp.Q.value=q;const bg=a.createGain();bg.gain.value=[1,.6,.25][i];o.connect(bp).connect(bg).connect(mix)});
  mix.connect(g).connect(a.destination);o.start(t);vib.start(t);o.stop(t+dur+.05);vib.stop(t+dur+.05)}
+/* ---- soundtrack: synthesized medieval modal music (lute, drone, frame drum). No audio files. ---- */
+let musicOn=true;try{musicOn=localStorage.getItem('hk_music')!=='0'}catch(e){}
+const MUS={timer:null,next:0,bar:0,master:null,pat:null};
+const hz=m=>440*Math.pow(2,(m-69)/12);
+const DOR=[0,2,3,5,7,9,10]; /* D Dorian */
+const dn=(d,o)=>62+12*Math.floor(d/7)+DOR[((d%7)+7)%7]+(o||0);
+const PHR=[[0,2,4,2,0,-1,0,2],[4,5,4,2,3,2,1,0],[0,0,2,4,5,4,2,1],[2,4,6,4,2,0,1,2],[4,2,0,-1,0,2,4,2],[5,4,2,4,2,1,0,0]];
+function pluck(a,dst,m,t,dur,v){const o=a.createOscillator(),o2=a.createOscillator();o.type='triangle';o2.type='sawtooth';o.frequency.value=hz(m);o2.frequency.value=hz(m)*1.004;
+ const f=a.createBiquadFilter();f.type='lowpass';f.frequency.setValueAtTime(2600,t);f.frequency.exponentialRampToValueAtTime(500,t+dur);
+ const g=a.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.008);g.gain.exponentialRampToValueAtTime(.0008,t+dur);
+ const g2=a.createGain();g2.gain.value=.25;o.connect(f);o2.connect(g2).connect(f);f.connect(g).connect(dst);o.start(t);o2.start(t);o.stop(t+dur+.05);o2.stop(t+dur+.05)}
+function drone(a,dst,m,t,dur,v){const o=a.createOscillator();o.type='sine';o.frequency.value=hz(m);const g=a.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.5);g.gain.linearRampToValueAtTime(v*.8,t+dur-.6);g.gain.linearRampToValueAtTime(0,t+dur);o.connect(g).connect(dst);o.start(t);o.stop(t+dur+.05)}
+function drum(a,dst,t,v,low){const o=a.createOscillator();o.type='sine';o.frequency.setValueAtTime(low?120:170,t);o.frequency.exponentialRampToValueAtTime(low?60:95,t+.14);const g=a.createGain();g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+.22);o.connect(g).connect(dst);o.start(t);o.stop(t+.25)}
+function musicBar(a){const q=60/84,t0=MUS.next,d=MUS.master;
+ if(MUS.bar%2===0)MUS.pat=PHR[Math.floor(Math.random()*PHR.length)];
+ const root=MUS.bar%4>=2?-2:0; /* alternate the drone between D and C */
+ drone(a,d,38+root,t0,q*4,.16);drone(a,d,45+root,t0,q*4,.1);
+ const p=MUS.pat,half=MUS.bar%2;
+ for(let i=0;i<4;i++){const k=half*4+i;const deg=p[k%8]+(root?-1:0);
+  const t=t0+i*q;pluck(a,d,dn(deg,0),t,q*1.9,.22);if(i%2===0&&Math.random()<.7)pluck(a,d,dn(deg+2,0),t+q*.5,q,.1);
+  if(i===0)drum(a,d,t,.28,true);if(i===2)drum(a,d,t,.18,false);if(i===3&&Math.random()<.5)drum(a,d,t+q*.5,.1,false)}
+ MUS.next=t0+q*4;MUS.bar++}
+function musicTick(){const a=AC;if(!a||a.state!=='running'||muted||!musicOn){return}while(MUS.next<a.currentTime+1.2)musicBar(a)}
+function musicStart(){if(muted||!musicOn||document.hidden)return;const a=ac();if(!a)return;
+ if(!MUS.master){MUS.master=a.createGain();MUS.master.gain.value=.5;MUS.master.connect(a.destination)}
+ MUS.master.gain.cancelScheduledValues(a.currentTime);MUS.master.gain.setTargetAtTime(.5,a.currentTime,.3);
+ if(MUS.timer)return;MUS.next=a.currentTime+.2;MUS.timer=setInterval(musicTick,400)}
+function musicStop(){if(MUS.timer){clearInterval(MUS.timer);MUS.timer=null}if(MUS.master&&AC){MUS.master.gain.cancelScheduledValues(AC.currentTime);MUS.master.gain.setTargetAtTime(0,AC.currentTime,.15);const m=MUS.master;MUS.master=null;setTimeout(()=>{try{m.disconnect()}catch(e){}},900)}}
+const musicSync=()=>{(muted||!musicOn||document.hidden)?musicStop():musicStart()};
+document.addEventListener('visibilitychange',musicSync);
+document.addEventListener('pointerdown',()=>{if(!MUS.timer)musicSync()},{passive:true});
 function okA(){if(muted)return null;const a=ac();return a&&a.state==='running'?a:null}
 function tone(a,type,f0,f1,t,dur,peak,filt){const o=a.createOscillator();o.type=type;o.frequency.setValueAtTime(f0,t);if(f1)o.frequency.exponentialRampToValueAtTime(f1,t+dur);const g=a.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(peak,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+dur);
  let n=o;if(filt){const f=a.createBiquadFilter();f.type='lowpass';f.frequency.value=filt;n=o.connect(f)}n.connect(g).connect(a.destination);o.start(t);o.stop(t+dur+.02)}
@@ -175,7 +205,9 @@ function enterGame(){const sb0=st.bt||st.lastB;fxSeen={id:sb0?sb0.id:null,n:sb0?
 function leave(){stopListen();try{history.replaceState(null,'',location.pathname)}catch(e){}st=null;mode=null;joinPick=null;$('#game').hidden=true;$('#bov').hidden=true;$('#ov').hidden=true;$('#lobby').hidden=false;checkHot();renderNet()}
 $('#lobbyBtn').onclick=leave;
 const muteLbl=()=>$('#muteBtn').textContent=muted?'קול: כבוי':'קול: פועל';muteLbl();
-$('#muteBtn').onclick=()=>{muted=!muted;try{localStorage.setItem('hk_mute',muted?'1':'0')}catch(e){}muteLbl();if(muted){try{speechSynthesis.cancel()}catch(e){}}else{ac();setTimeout(fart,50)}};
+const musLbl=()=>{const b=$('#musicBtn');if(b)b.textContent=musicOn?'מוזיקה: פועלת':'מוזיקה: כבויה'};musLbl();
+if($('#musicBtn'))$('#musicBtn').onclick=()=>{musicOn=!musicOn;try{localStorage.setItem('hk_music',musicOn?'1':'0')}catch(e){}musLbl();musicSync()};
+$('#muteBtn').onclick=()=>{muted=!muted;setTimeout(musicSync,0);try{localStorage.setItem('hk_mute',muted?'1':'0')}catch(e){}muteLbl();if(muted){try{speechSynthesis.cancel()}catch(e){}}else{ac();setTimeout(fart,50)}};
 function checkHot(){let h=null;try{h=localStorage.getItem('hk_hot')}catch(e){}$('#hotResume').hidden=!h}
 function startHot(n){st=newGame(Math.floor(Math.random()*2**31),n,{size:$('#hotSize').value,type:$('#hotType').value});st.status='playing';for(let p=1;p<n;p++){const c=document.getElementById('cpu'+p);if(c&&c.checked)st.pl[p].ai=1}mode='hot';role=0;seenLb=null;selHeroId=null;saveLocal();enterGame()}
 $('#hot2').onclick=()=>startHot(2);
