@@ -1,18 +1,19 @@
 /* גיבורי כנען - engine v2 (pure logic, no DOM) */
 let W=32,H=22;const MP=22,BW=12,BH=8,MAXHEROES=3,HIRE=2500;
+const ISR_DMG=1.01; /* בונוס נזק ליחידות בני ישראל (1.01 = +1%) */
 const COST={g:2,s:2,f:3,h:3,r:1};
 const TERN={g:'עשב',s:'חול',f:'יער',h:'גבעות',w:'מים',m:'הרים',r:'דרך'};
 const SIZES={s:{W:24,H:16,n:'קטנה'},m:{W:32,H:22,n:'בינונית'},l:{W:42,H:28,n:'גדולה'}};
 const MAPT={mix:{n:'מעורבת',s:6,f:8,h:5,w:4,m:5},desert:{n:'מדבר',s:15,f:2,h:5,w:2,m:4},hills:{n:'הרים וגבעות',s:4,f:5,h:11,w:3,m:9},forest:{n:'יערות',s:3,f:16,h:4,w:5,m:3}};
 const U={
- i1:{n:'קלעים',s:'קלע',hp:6,a:3,d:2,mn:1,mx:2,sp:5,r:1,c:40,g:12,vs:{p6:2},note:'כמו דוד מול גוליית'},
- i2:{n:'נושאי חנית',ab:['anti','ret2'],s:'חנית',hp:12,a:5,d:6,mn:2,mx:3,sp:4,c:80,g:8,vs:{p3:1.5,p5:1.5}},
+ i1:{n:'קלעים',s:'קלע',hp:7,a:4,d:3,mn:1,mx:3,sp:5,r:1,c:40,g:12,vs:{p6:2,p2:1.5},note:'כמו דוד מול גוליית'},
+ i2:{n:'נושאי חנית',ab:['anti','ret2'],s:'חנית',hp:12,a:5,d:6,mn:2,mx:3,sp:4,c:80,g:8,vs:{p3:1.5,p5:1.5,p1:1.5}},
  i3:{n:'קשתי בנימין',s:'קשת',hp:14,a:7,d:4,mn:3,mx:5,sp:5,r:1,c:150,g:5,vs:{p1:1.5,p2:1.5}},
  i4:{n:'כהנים עם שופר',s:'כהנים',hp:12,a:2,d:5,mn:1,mx:2,sp:4,c:140,g:4,mor:1,vs:{}},
  i5:{n:'פרשי גמלים',ab:['charge'],s:'גמלים',hp:35,a:11,d:10,mn:6,mx:9,sp:7,c:350,g:3,vs:{p2:1.5,p4:1.5}},
  i6:{n:'שמשון',ab:['sweep'],s:'שמשון',hp:160,a:20,d:16,mn:25,mx:35,sp:7,c:2500,g:1,vs:{p6:1.5,p5:1.3}},
- p1:{n:'רגלים פלשתים',s:'רגלי',hp:8,a:4,d:3,mn:1,mx:3,sp:5,c:45,g:12,vs:{i4:1.5,i1:1.3}},
- p2:{n:'קשתים פלשתים',s:'קשת',hp:10,a:5,d:3,mn:2,mx:4,sp:4,r:1,c:90,g:8,vs:{i2:1.5,i1:1.3}},
+ p1:{n:'רגלים פלשתים',s:'רגלי',hp:8,a:4,d:3,mn:1,mx:3,sp:5,c:45,g:12,vs:{i4:1.5}},
+ p2:{n:'קשתים פלשתים',s:'קשת',hp:10,a:5,d:3,mn:2,mx:4,sp:4,r:1,c:90,g:8,vs:{i2:1.3}},
  p3:{n:'לוחמי נוצות',ab:['noret'],s:'נוצות',hp:18,a:8,d:7,mn:3,mx:6,sp:5,c:160,g:5,vs:{i5:1.5}},
  p4:{n:'כוהני דגון',s:'כוהנים',hp:12,a:3,d:4,mn:1,mx:2,sp:4,c:140,g:4,mor:1,vs:{}},
  p5:{n:'רוכבי גמלים',ab:['charge'],s:'גמלים',hp:40,a:12,d:9,mn:7,mx:10,sp:8,c:380,g:3,vs:{i1:1.5,i3:1.5}},
@@ -349,7 +350,7 @@ function machines(b){for(const side of['a','d']){const sd=side==='a'?b.A:b.D,wm=
   if(t){const amt=Math.min(U[t.u].hp-t.hp,10+5*(sd.lvl||1));t.hp+=amt;fx(b,{k:'tent',side,d:t.id,hp:amt});bLog(b,'אוהל המרפא ריפא את '+U[t.u].n+' (+'+amt+' חיים)')}}}}
 const farShot=(s,e)=>cheb(s.x,s.y,e.x,e.y)>FARD;
 function dmgMod(b,s,e,mult,kind){const ua=U[s.u],ud=U[e.u],A=ua.a+sideOf(b,s).atk+specB(sideOf(b,s),s.u);let D=ud.d+sideOf(b,e).def+sideOf(b,e).bonus+specB(sideOf(b,e),e.u);if(e.dfd)D=Math.round(D*1.5);if(hasAb(s.u,'pierce'))D=Math.round(D*.6);
- if(b.buff[s.side])mult*=1.3;mult*=vsOf(s.u,e.u);const ks=sideOf(b,s).sk||{},kd=sideOf(b,e).sk||{};mult*=kind==='shoot'?1+.15*(ks.archery||0):1+.1*(ks.offense||0);mult*=1-.07*(kd.armor||0);if(s.curse)mult*=.7;if(kind==='shoot'&&farShot(s,e))mult*=FARM;const df=A-D;return mult*(df>0?1+.05*Math.min(df,60):1-.025*Math.min(-df,28))}
+ if(b.buff[s.side])mult*=1.3;mult*=vsOf(s.u,e.u);if(s.u[0]==='i')mult*=ISR_DMG;const ks=sideOf(b,s).sk||{},kd=sideOf(b,e).sk||{};mult*=kind==='shoot'?1+.15*(ks.archery||0):1+.1*(ks.offense||0);mult*=1-.07*(kd.armor||0);if(s.curse)mult*=.7;if(kind==='shoot'&&farShot(s,e))mult*=FARM;const df=A-D;return mult*(df>0?1+.05*Math.min(df,60):1-.025*Math.min(-df,28))}
 function dmgRange(b,s,e,mult,kind){const m=dmgMod(b,s,e,mult,kind),ua=U[s.u];return[Math.max(1,Math.round(s.n*ua.mn*m)),Math.max(1,Math.round(s.n*ua.mx*m))]}
 function calcDmg(b,s,e,mult,kind){const ua=U[s.u],m=dmgMod(b,s,e,mult,kind);let base=0;if(s.n<=10)for(let i=0;i<s.n;i++)base+=ua.mn+Math.floor(Math.random()*(ua.mx-ua.mn+1));else base=s.n*(ua.mn+Math.random()*(ua.mx-ua.mn));return Math.max(1,Math.round(base*m))}
 function applyDmg(e,d){const hp=U[e.u].hp,pool=(e.n-1)*hp+e.hp-d;if(pool<=0){const k=e.n;e.n=0;return k}const nn=Math.ceil(pool/hp),k=e.n-nn;e.n=nn;e.hp=pool-(nn-1)*hp;return k}
