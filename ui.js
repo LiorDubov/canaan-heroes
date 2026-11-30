@@ -5,8 +5,8 @@ const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const DPR=Math.min(1.5,window.devicePixelRatio||1);
 const SB_URL='https://ccnyldvhnfmeopydhikq.supabase.co',SB_KEY='sb_publishable_Q4MmBRW8JxO470OXUd4aRA_p5wKgE59',TB='canaan_games';
 let sb=null,poll=null,lobbyTimer=null,token=null;
-let pendingJoin=null,createSize='m',createType='mix';
-const mapOpts=(sz,ty,attr)=>`<select ${attr}size aria-label="גודל המפה">${Object.entries(SIZES).map(([k,v])=>`<option value="${k}" ${k===sz?'selected':''}>מפה ${v.n}</option>`).join('')}</select><select ${attr}type aria-label="סוג המפה">${Object.entries(MAPT).map(([k,v])=>`<option value="${k}" ${k===ty?'selected':''}>${v.n}</option>`).join('')}</select>`;const nameOf=u=>u&&u.startsWith('n:')?u.slice(2):(u?'אורח':'פנוי');
+let pendingJoin=null,createSize='m',createType='mix',createSeats=['me','friend'];
+const mapOpts=(sz,ty,attr)=>`<select ${attr}size aria-label="גודל המפה">${Object.entries(SIZES).map(([k,v])=>`<option value="${k}" ${k===sz?'selected':''}>מפה ${v.n}</option>`).join('')}</select><select ${attr}type aria-label="סוג המפה">${Object.entries(MAPT).map(([k,v])=>`<option value="${k}" ${k===ty?'selected':''}>${v.n}</option>`).join('')}</select>`;const nameOf=u=>u==='ai'?'מחשב':u&&u.startsWith('n:')?u.slice(2):(u?'אורח':'פנוי');
 let ovDwell=null,ovMeet=null;
 const wmTxt=h=>{const k=Object.keys(h.wm||{}).filter(q=>h.wm[q]);return k.length?`<div class="arts">${k.map(q=>`<span class="art" title="${esc(WM[q].d)}">${q==='bal'?'🏹':'⛺'} ${esc(WM[q].n)}</span>`).join('')}</div>`:''};
 let st=null,mode=null,role=0,code=null,me=null,lobbyDocs=null,preview=null,anim=null,queued=null,seenLb=null,pumping=false,ovKind=null;
@@ -20,6 +20,10 @@ const toastEl=$('#toast');let tt;function toast(m){toastEl.textContent=m;toastEl
 const humanSeat=()=>{const i=st.pl.findIndex(P=>!P.ai&&P.alive);return i<0?0:i};
 const actor=()=>{if(!st)return 0;if(mode==='hot'&&st.pl[st.turn].ai)return humanSeat();if(mode==='hot'||role<0)return st.turn;if(st.pl[role]&&st.pl[role].alive)return role;return st.turn};
 const myTurn=()=>!!st&&st.status==='playing'&&!st.bt&&!anim&&!BA&&(mode==='hot'?!st.pl[st.turn].ai:st.turn===role);
+/* online computer seats: the client of the first human seat plays them */
+const driver=()=>{if(!st)return -1;return st.pl.findIndex(P=>P.uid&&P.uid!=='ai')};
+const canCtl=p=>mode==='hot'||p===role||(mode==='net'&&role>=0&&!!st.pl[p]&&!!st.pl[p].ai&&driver()===role);
+const hostUid=()=>st&&(st.host||(st.pl.find(P=>P.uid&&P.uid!=='ai')||{}).uid||'');
 function viewTeam(){if(!st)return -1;if(mode==='net')return role>=0?teamOf(role):-1;if(st.pl.some(P=>P.ai))return teamOf(humanSeat());return teamOf(st.turn)}
 function fogInfo(){const t=viewTeam();if(t<0||!st.fog||!st.fog[t])return null;return{seen:st.fog[t],vis:visSet(st,t),team:t}}
 const canSee=(F,x,y)=>!F||!!F.vis[idx(x,y)],explored=(F,x,y)=>!F||F.seen[idx(x,y)]==='1';
@@ -127,16 +131,17 @@ async function save(){
  if(mode==='hot'){st.rev=(st.rev||0)+1;saveLocal();flashSaved();return}
  if(mode!=='net'||!sb||!token||role<0)return;
  if(saving){again=true;return}saving=true;
- const base=st.rev||0;st.rev=base+1;let ok=false;
- try{do{again=false;st.rev=base+1;const snap=JSON.parse(JSON.stringify(st));const{data,error}=await sb.rpc('canaan_save_game',{p_token:token,p_code:code,p_state:snap});if(error)throw error;if(data&&data.err){if(data.err!=='rev')st.rev=base;netErr(data);break}ok=true}while(again)}catch(e){st.rev=base;toast('השמירה נכשלה, בודק חיבור…')}
+ let base=st.rev||0;st.rev=base+1;let ok=false;
+ try{do{again=false;st.rev=base+1;const snap=JSON.parse(JSON.stringify(st));const{data,error}=await sb.rpc('canaan_save_game',{p_token:token,p_code:code,p_state:snap});if(error)throw error;if(data&&data.err){if(data.err!=='rev')st.rev=base;netErr(data);break}ok=true;base++}while(again)}catch(e){st.rev=base;toast('השמירה נכשלה, בודק חיבור…')}
  saving=false;if(ok)flashSaved();
 }
 function flashSaved(){const e=document.getElementById('saved');if(e){e.textContent='נשמר ✓';e.style.opacity=1;clearTimeout(e._t);e._t=setTimeout(()=>e.style.opacity=.55,1200)}}
 function applyRemote(ns,force){if(!ns||!isV2(ns))return;if(st&&Array.isArray(ns.chat)&&JSON.stringify(ns.chat)!==JSON.stringify(st.chat||[])){st.chat=JSON.parse(JSON.stringify(ns.chat));renderChat()}if(saving&&!force)return;if(!st||ns.rev>st.rev||force){ns=JSON.parse(JSON.stringify(ns));if((anim||BA)&&!force){queued=ns;return}st=ns;onState()}}
-function stopListen(){clearInterval(poll);poll=null}
+function stopListen(){clearTimeout(poll);poll=null}
 function listen(){
  stopListen();
- poll=setInterval(async()=>{if(!st||saving||!token)return;if(document.hidden&&(pollN++%3))return;try{const{data,error}=await sb.rpc('canaan_open_game',{p_token:token,p_code:code});if(error||!data||!data.state)return;applyRemote(data.state)}catch(e){}},4000);
+ const tick=async()=>{if(!poll)return;const fast=st&&(st.bt||st.status==='waiting');poll=setTimeout(tick,fast?1500:3000);if(!st||saving||!token)return;if(document.hidden&&(pollN++%3))return;try{const{data,error}=await sb.rpc('canaan_open_game',{p_token:token,p_code:code});if(!poll||!st||error||!data||!data.state)return;applyRemote(data.state)}catch(e){}};
+ poll=setTimeout(tick,1500);
 }
 function onState(){
  if(mode==='net'&&role<0&&me){const r=st.pl.findIndex(p=>p.uid===me);if(r>=0)role=r}
@@ -159,14 +164,17 @@ function renderNet(){
  const open=rows.filter(g=>g.status==='waiting'&&!seatIds(g).includes(me)&&seatIds(g).some(s=>!s));
  const mineG=rows.filter(g=>seatIds(g).includes(me));
  const li=(g,label,cls)=>`<li><span>${gameLine(g)}</span><button class="sm ${cls}" data-join="${esc(g.id)}">${label}</button></li>`;
- const seats=[];for(let i=0;i<createN;i++)seats.push(`<button class="${teamOf(i)?'phi':'isr'}" data-new="${i}">${esc(seatLabel(i))}</button>`);
+ const WHO={me:'אני',friend:'חבר',ai:'מחשב'};
+ const seats=createSeats.map((w,i)=>`<li><b style="color:${FAC[teamOf(i)].col}">${esc(seatLabel(i))}</b><span class="row" style="gap:4px">${Object.keys(WHO).map(k=>`<button type="button" class="sm ${w===k?'gold':'ghost'}" data-cseat="${i}" data-who="${k}" aria-pressed="${w===k}">${WHO[k]}</button>`).join('')}</span></li>`).join('');
+ const nFriend=createSeats.filter(w=>w==='friend').length;
  const pick=joinPick?`<div class="box" style="margin:10px 0"><p style="margin-top:0">בחרו מושב במשחק <b class="code" style="font-size:18px">${esc(joinPick.code)}</b></p><div class="row">${joinPick.free.map(i=>`<button class="${teamOf(i)?'phi':'isr'}" data-seat-join="${i}" data-code="${esc(joinPick.code)}">${esc(seatLabel(i))}</button>`).join('')}</div></div>`:'';
  setBox(box,`<p>מחובר בתור <b>${esc(nameOf(me))}</b> · <button class="sm ghost" data-logout>התנתק</button></p>
-  <p>בוחרים מצב ומושב. החברים רואים את המשחק ברשימה ומצטרפים למושב פנוי, או שולחים להם לינק.</p>
+  <p>בוחרים מצב, ולכל מושב מי משחק בו: אתה, חבר או המחשב. אחר כך פותחים לובי ושולחים לחבר לינק.</p>
   <p style="margin-bottom:6px">מצב</p>
   <div class="row"><button class="${createN===2?'gold':''}" data-players="2">1 נגד 1</button><button class="${createN===4?'gold':''}" data-players="4">2 נגד 2</button></div>
   <p style="margin:10px 0 6px">מפה</p><div class="row">${mapOpts(createSize,createType,'data-opt=')}</div>
-  <p style="margin:10px 0 6px">מושב</p><div class="row">${seats.join('')}</div>
+  <p style="margin:10px 0 6px">מושבים</p><ul class="games">${seats}</ul>
+  <div class="row" style="margin-top:10px"><button class="gold" data-create>${nFriend?'פתח לובי':'התחל משחק נגד המחשב'}</button></div>
   ${pick}
   ${lobbyDocs===null?'<p class="mute">טוען משחקים…</p>':''}
   ${open.length?'<h3 style="margin-top:16px">משחקים פתוחים</h3><ul class="games">'+open.slice(0,8).map(g=>li(g,'הצטרף','gold')).join('')+'</ul>':''}
@@ -175,8 +183,9 @@ function renderNet(){
 }
 $('#netbox').addEventListener('click',e=>{
  if(e.target.closest('[data-logout]')){me=null;token=null;joinPick=null;try{localStorage.removeItem('hk_user');localStorage.removeItem('hk_token')}catch(x){}renderNet();return}
- const players=e.target.closest('[data-players]');if(players){createN=+players.dataset.players;renderNet();return}
- const n=e.target.closest('[data-new]');if(n){create(+n.dataset.new,createN);return}
+ const players=e.target.closest('[data-players]');if(players){createN=+players.dataset.players;createSeats=createN===4?['me','ai','friend','ai']:['me','friend'];renderNet();return}
+ const cs=e.target.closest('[data-cseat]');if(cs){const i=+cs.dataset.cseat,w=cs.dataset.who;if(w==='me'){const o=createSeats.indexOf('me');if(o>=0&&o!==i)createSeats[o]=createSeats[i]==='ai'?'ai':'friend'}else if(createSeats[i]==='me')return toast('בחר קודם מושב אחר בשבילך');createSeats[i]=w;renderNet();return}
+ const cr=e.target.closest('[data-create]');if(cr){create(createSeats.indexOf('me'),createN);return}
  const sj=e.target.closest('[data-seat-join]');if(sj){join(sj.dataset.code,+sj.dataset.seatJoin);return}
  const j=e.target.closest('[data-join]');if(j)join(j.dataset.join);
 });
@@ -186,7 +195,8 @@ async function create(seat,n){
  if(!me||!token)return toast('צריך להתחבר קודם');
  n=n===4?4:2;if(seat<0||seat>=n)return;
  try{code=genCode();const s=newGame(Math.floor(Math.random()*2**31),n,{size:createSize,type:createType});
-  const{data,error}=await sb.rpc('canaan_create_game',{p_token:token,p_code:code,p_state:s,p_seat:seat});
+  const ai=createSeats.map((w,i)=>w==='ai'?i:-1).filter(i=>i>=0&&i<n);
+  const{data,error}=await sb.rpc('canaan_create_game',{p_token:token,p_code:code,p_state:s,p_seat:seat,p_ai:ai});
   if(error)throw error;if(netErr(data)||!data.state){code=null;return}
   st=data.state;mode='net';role=data.seat;seenLb=null;selHeroId=null;joinPick=null;
   try{history.replaceState(null,'','#'+code)}catch(e){}enterGame();listen()}catch(e){toast('לא הצלחתי לפתוח משחק');leave()}
@@ -224,14 +234,16 @@ function renderTop(){
  const p=actor(),P=st.pl[p],inc=income(st,p);
  $('#res').innerHTML=RES.map(k=>`<span class="chip" title="${RN[k]}">${ICON[k]}${P[k]}<small style="color:#d9c9a5">+${inc[k]}</small></span>`).join('')+`<span class="chip"${st.wev?` title="${esc(wevTxt(st.wev))}"`:''}>יום ${(st.day-1)%7+1} · שבוע ${Math.floor((st.day-1)/7)+1}${st.wev&&st.wev.wk===wkOf(st)?' · '+esc(st.wev.k==='grow'?'שבוע '+WKN[st.wev.i]:WEV[st.wev.k].n):''}</span>`;
  let t;
- if(st.status==='waiting'){const open=st.pl.map((Q,i)=>Q.uid?'':seatLabel(i)).filter(Boolean).join(' · ');t='מחכים: '+esc(open)+' · קוד <span class="code" style="font-size:18px">'+esc(code||'')+'</span> <button class="sm gold" id="copyInv">העתק לינק לחבר</button>'}
+ if(st.status==='waiting'){t='לובי · קוד <span class="code" style="font-size:18px">'+esc(code||'')+'</span> <button class="sm gold" id="copyInv">העתק לינק לחבר</button>'}
  else if(st.status==='over')t='המשחק נגמר';
  else if(role<0)t='צופים · התור של '+esc(seatLabel(st.turn));
  else if(mode==='hot')t='תור: <span style="color:'+FAC[teamOf(st.turn)].col+';background:#f6ead2;border-radius:6px;padding:0 6px">'+esc(seatLabel(st.turn))+(st.pl[st.turn].ai?' · מחשב':'')+'</span>'+(st.pl[st.turn].ai?' <small style="color:#d9c9a5">המחשב משחק…</small>':'');
- else t=st.turn===role?'התור שלך':'התור של '+esc(seatLabel(st.turn))+'…';
+ else t=st.turn===role?'התור שלך':'התור של '+esc(seatLabel(st.turn))+(st.pl[st.turn].ai?' · מחשב':'')+'…';
  if(mode==='net'&&'Notification'in window&&Notification.permission==='default')t+=' <button class="sm gold" id="notifBtn">🔔 הודיעו לי כשתורי</button>';
- $('#turn').innerHTML=t;if($('#notifBtn'))$('#notifBtn').onclick=()=>{try{Notification.requestPermission().then(p=>{toast(p==='granted'?'נשלח התראה כשיגיע תורך':'ההתראות חסומות בדפדפן');renderTop()})}catch(e){}};if($('#copyInv'))$('#copyInv').onclick=()=>{const url=location.origin+location.pathname+'#'+code;navigator.clipboard.writeText(url).then(()=>toast('הלינק הועתק, שלח לחבר בוואטסאפ'),()=>toast(url))};
+ $('#turn').innerHTML=t;if($('#notifBtn'))$('#notifBtn').onclick=()=>{try{Notification.requestPermission().then(p=>{toast(p==='granted'?'נשלח התראה כשיגיע תורך':'ההתראות חסומות בדפדפן');renderTop()})}catch(e){}};if($('#copyInv'))$('#copyInv').onclick=copyInvite;
 }
+const inviteUrl=()=>location.origin+location.pathname+'#'+code;
+function copyInvite(){const url=inviteUrl();try{navigator.clipboard.writeText(url).then(()=>toast('הלינק הועתק, שלח לחבר בוואטסאפ'),()=>toast(url))}catch(e){toast(url)}}
 function crest(col,team){return`<svg class="crest" viewBox="0 0 46 52"><path d="M3 3 H43 V24 C43 38 32 46 23 50 C14 46 3 38 3 24Z" fill="${col}" stroke="#2a1d10" stroke-width="2"/>${team===1?'<g fill="#f7efdc" opacity=".92"><path d="M6 26 Q18 12 30 26 Q18 40 6 26Z"/><path d="M28 26 L40 15 L37 26 L40 37Z"/><path d="M15 15 L20 8 L24 16Z"/></g><circle cx="13" cy="24" r="1.6" fill="#2a1d10"/>':'<g stroke="#f7efdc" stroke-width="2.6" fill="none" stroke-linecap="round" opacity=".92"><path d="M23 10 V38 M15 38 H31 M23 32 Q23 32 23 32"/><path d="M23 32 Q17 32 17 20 M23 32 Q11 32 11 18 M23 32 Q29 32 29 20 M23 32 Q35 32 35 18"/></g><g fill="#f7efdc"><circle cx="23" cy="8" r="1.8"/><circle cx="17" cy="18" r="1.6"/><circle cx="11" cy="16" r="1.6"/><circle cx="29" cy="18" r="1.6"/><circle cx="35" cy="16" r="1.6"/></g>'}</svg>`}
 function renderSide(){
  const p=actor(),P=st.pl[p],F=FAC[teamOf(p)],can=myTurn(),h=selectedHero();
@@ -450,8 +462,8 @@ function go(){
 /* computer player in "one computer" mode: one step at a time, so moves and battles animate */
 let aiBusy=false;
 function aiPump(){
- if(aiBusy||mode!=='hot'||!st||st.status!=='playing'||st.bt||BA||anim)return;const p=st.turn;if(!st.pl[p]||!st.pl[p].ai)return;
- aiBusy=true;setTimeout(()=>{aiBusy=false;if(!st||st.status!=='playing'||st.bt||BA||anim||st.turn!==p||!st.pl[p].ai)return;
+ if(aiBusy||!mode||!st||st.status!=='playing'||st.bt||BA||anim)return;const p=st.turn;if(!st.pl[p]||!st.pl[p].ai||!canCtl(p))return;
+ aiBusy=true;setTimeout(()=>{aiBusy=false;if(!st||st.status!=='playing'||st.bt||BA||anim||st.turn!==p||!st.pl[p].ai||!canCtl(p))return;
   const a=aiPlan(st,p);if(!a)return;
   if(a.t==='eco'){aiEco(st,p);save();render();pump();return}
   if(a.t==='dwell'){const h=heroById(st,a.hid);if(h)recruitDwell(st,h,a.oid,1e9);save();render();pump();return}
@@ -460,12 +472,43 @@ function aiPump(){
   walk(h,a.path,plan,r=>{save();render();pump()})},280);
 }
 
+/* ---------- online lobby room (before the game starts) ---------- */
+let roomBusy=false;
+function renderRoom(sh){
+ const host=hostUid()===me,url=inviteUrl(),free=st.pl.filter(P=>!P.uid).length;
+ const rows=st.pl.map((P,i)=>{const who=P.uid===me?'<b>אתה</b>':P.uid==='ai'?'<b>מחשב</b> 🤖':P.uid?'<b>'+esc(nameOf(P.uid))+'</b>':'<span class="mute">פנוי · מחכה לחבר</span>';
+  const ctl=!host||P.uid===me?'':!P.uid?`<button class="sm" data-room-ai="${i}" ${roomBusy?'disabled':''}>שים מחשב</button>`:P.uid==='ai'?`<button class="sm ghost" data-room-open="${i}" ${roomBusy?'disabled':''}>פתח לחבר</button>`:'';
+  return `<li><span><b style="color:${FAC[teamOf(i)].col}">${esc(seatLabel(i))}</b> · ${who}</span>${ctl}</li>`}).join('');
+ const html=`<h2 style="margin-top:0">לובי · <span class="code" dir="ltr">${esc(code||'')}</span></h2>
+  <p>שולחים לחבר את הלינק. כשהוא נכנס עם הלינק, הוא מתיישב לבד במושב הפנוי${free>1?' (או בוחר מושב)':''}.</p>
+  <div class="row"><input readonly value="${esc(url)}" dir="ltr" style="flex:1;min-width:180px" aria-label="לינק למשחק" onclick="this.select()"><button class="gold" data-room-copy>העתק לינק</button><button data-room-wa>שלח בוואטסאפ</button></div>
+  <h3 style="margin:16px 0 0">מושבים</h3><ul class="games">${rows}</ul>
+  ${host?`<div class="row" style="margin-top:16px;align-items:center"><button class="gold" data-room-start ${roomBusy?'disabled':''}>התחל משחק</button><small class="mute">${free?'מושבים שנשארו פנויים יעברו למחשב.':'כולם במקום.'} המשחק מתחיל לבד כשכל המושבים מלאים.</small></div>`:'<p class="mute" style="margin-top:16px">מחכים שהמארח יתחיל את המשחק…</p>'}
+  <p style="margin-bottom:0"><button class="sm ghost" data-room-leave>חזרה ללובי</button></p>`;
+ if(sh._room!==html||!sh.querySelector('[data-room-copy]')){sh._room=html;sh.innerHTML=html}
+}
+async function roomCall(fn,args){if(roomBusy)return;roomBusy=true;renderOv();
+ try{const{data,error}=await sb.rpc(fn,Object.assign({p_token:token,p_code:code},args));if(error)throw error;
+  if(data&&data.err){toast(data.err==='host'?'רק מי שפתח את הלובי יכול לשנות מושבים':data.err==='taken'?'המושב כבר תפוס':data.err==='started'?'המשחק כבר התחיל':'הפעולה נכשלה')}
+  if(data&&data.state)applyRemote(data.state,true)}catch(e){toast('אין חיבור, נסה שוב')}
+ roomBusy=false;if(st)render()}
+$('#sheet').addEventListener('click',e=>{if(!st||st.status!=='waiting'||mode!=='net')return;
+ const t=e.target.closest('[data-room-ai],[data-room-open],[data-room-start],[data-room-copy],[data-room-wa],[data-room-leave]');if(!t)return;
+ if(t.hasAttribute('data-room-copy'))return copyInvite();
+ if(t.hasAttribute('data-room-wa')){window.open('https://wa.me/?text='+encodeURIComponent('בוא לשחק איתי גיבורי כנען: '+inviteUrl()),'_blank','noopener');return}
+ if(t.hasAttribute('data-room-leave'))return leave();
+ if(t.hasAttribute('data-room-start'))return roomCall('canaan_start_game',{});
+ if(t.dataset.roomAi!=null)return roomCall('canaan_set_seat',{p_seat:+t.dataset.roomAi,p_ai:true});
+ if(t.dataset.roomOpen!=null)return roomCall('canaan_set_seat',{p_seat:+t.dataset.roomOpen,p_ai:false});
+});
+
 /* ---------- castle & modals ---------- */
 function renderOv(){$('#sheet').classList.remove('town');
  const ov=$('#ov'),sh=$('#sheet');
  if(st&&st.status==='over'){ov.hidden=false;const w=st.winner,fn=w>=0?FAC[w]:null;
   sh.innerHTML=`<div style="text-align:center;padding:10px">${fn?crest(fn.col,w).replace('class="crest"','class="crest" style="width:90px;height:100px"'):''}<h1>${fn?esc(fn.n)+' ניצחו!':'המשחק נגמר'}</h1><p>ביום ${st.day}.</p><button class="gold" id="ovLobby">חזרה ללובי</button></div>`;
   $('#ovLobby').onclick=()=>{try{if(mode==='hot')localStorage.removeItem('hk_hot')}catch(e){}leave()};return}
+ if(st&&st.status==='waiting'&&mode==='net'){ov.hidden=false;renderRoom(sh);return}
  const lb=st&&st.lb;const humanP=q=>q>=0&&st.pl[q]&&!st.pl[q].ai;const involved=lb&&(mode==='hot'?(humanP(lb.A)||humanP(lb.Dp)):(lb.A===role||lb.Dp===role));
  if(lb&&lb.id!==seenLb&&!involved&&mode==='hot'&&!st.bt&&!BA)seenLb=lb.id;
  if(lb&&lb.id!==seenLb&&involved&&!st.bt&&!BA){ov.hidden=false;const me2=mode==='hot'?(humanP(lb.A)?lb.A:lb.Dp):role,iAmA=lb.A===me2,won=(lb.win==='a')===iAmA;
@@ -656,7 +699,7 @@ function renderBattle(){
  $('#bctl').innerHTML=`<button class="sm" id="bWait" ${hs&&!s.wt?'':'disabled'}>המתן</button><button class="sm" id="bDef" ${hs?'':'disabled'} title="+50% הגנה עד התור הבא">${dfn}</button>
   ${fp>=0&&heroSide(b,s.side)?`<button class="sm" style="background:${FAC[fp].col}" id="bCast" ${hs&&canCast(b,s)?'':'disabled'} title="פעם אחת בקרב: +30% נזק">${b.cast&&b.cast[s.side]?FAC[fp].spell+' ✓':FAC[fp].spell}</button>`:''}
   ${fp>=0&&heroSide(b,s.side)?Object.entries(SPL).filter(([k,v])=>v.t===fp).map(([k,v])=>`<button class="sm spell" data-spell="${k}" ${hs&&canSpell(b,s,k)?'':'disabled'} title="${esc(v.d)}">${esc(v.n)} <small>${v.c}</small></button>`).join(''):''}
-  ${involved&&!(mode==='hot'&&st.pl[ctrl]&&st.pl[ctrl].ai)?`<button class="sm ${aOn?'':'gold'}" id="bAuto" ${!BA&&(hs||aOn&&(mode==='hot'||ctrl===role))?'':'disabled'}>${aOn?'עצור אוטומטי':'קרב אוטומטי'}</button>`:''}
+  ${involved&&!(st.pl[ctrl]&&st.pl[ctrl].ai)?`<button class="sm ${aOn?'':'gold'}" id="bAuto" ${!BA&&(hs||aOn&&(mode==='hot'||ctrl===role))?'':'disabled'}>${aOn?'עצור אוטומטי':'קרב אוטומטי'}</button>`:''}
   ${hs&&heroSide(b,s.side)?`<button class="sm ghost" id="bFlee" ${!canFlee(st,b,s.side)?'':'disabled'} title="${esc(canFlee(st,b,s.side)||'הגיבור חוזר לעיר, הצבא אובד')}">🏳 נסיגה</button><button class="sm ghost" id="bSurr" ${!canSurr(st,b,s.side)?'':'disabled'} title="${esc(canSurr(st,b,s.side)||'משלמים לאויב והגיבור חוזר לעיר עם הצבא')}">💰 כניעה (${surrCost(b,s.side)})</button>`:''}
   <small class="mute">לחץ על משבצת מסומנת כדי לזוז, ועל אויב כדי לתקוף${hs&&canShoot(b,s)?' (או לירות)':''}. ריחוף מעל יחידה מציג נתונים.</small>`;
  $('#blog').innerHTML=b.log.slice().reverse().map(l=>`<li>${esc(l)}</li>`).join('');
@@ -820,10 +863,10 @@ function doAct(a){if(!humanNow())return;if(!bAct(st,a))return toast('פעולה 
 function pump(){
  if(pumping||!st||BA||anim)return;
  if(!st.bt){aiPump();return}
- const b=st.bt,s=cur(b);if(!s||!(mode==='hot'||controller(b,s)===role)||!isAI(b,s))return;
- pumping=true;setTimeout(()=>{pumping=false;if(!st||!st.bt||BA)return;const b2=st.bt,s2=cur(b2);if(!s2||!(mode==='hot'||controller(b2,s2)===role)||!isAI(b2,s2))return;
+ const b=st.bt,s=cur(b);if(!s||!canCtl(controller(b,s))||!isAI(b,s))return;
+ pumping=true;setTimeout(()=>{pumping=false;if(!st||!st.bt||BA)return;const b2=st.bt,s2=cur(b2);if(!s2||!canCtl(controller(b2,s2))||!isAI(b2,s2))return;
   if(!bAct(st,aiAct(b2)))bAct(st,{t:'def'});
-  const n=st.bt&&cur(st.bt),cont=n&&(mode==='hot'||controller(st.bt,n)===role)&&isAI(st.bt,n);if(!cont)save();render();pump()},120);
+  const n=st.bt&&cur(st.bt),cont=n&&canCtl(controller(st.bt,n))&&isAI(st.bt,n);if(!cont)save();render();pump()},120);
 }
 let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if(st){if(!zoomSet)terrKey='';drawMap();drawBattle()}},150)});
 

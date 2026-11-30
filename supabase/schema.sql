@@ -102,11 +102,20 @@ end $$;
 revoke all on function public.canaan_open_game(text, text) from public;
 grant execute on function public.canaan_open_game(text, text) to anon, authenticated;
 
-create or replace function public.canaan_create_game(p_token text, p_code text, p_state jsonb, p_seat integer)
+-- Computer seats in online games. A seat holding 'ai' is played by the client of the first human seat.
+-- The host (state.host, or seat 0 for old games) opens the lobby and decides which empty seats are computer.
+create or replace function public.canaan_host(g public.canaan_games)
+returns text language sql stable as $$
+  select coalesce(nullif(g.state->>'host',''), nullif(g.s0,''), nullif(g.s1,''), nullif(g.s2,''), nullif(g.s3,''))
+$$;
+revoke all on function public.canaan_host(public.canaan_games) from public, anon, authenticated;
+
+drop function if exists public.canaan_create_game(text, text, jsonb, integer);
+create or replace function public.canaan_create_game(p_token text, p_code text, p_state jsonb, p_seat integer, p_ai integer[] default '{}')
 returns jsonb language plpgsql security definer set search_path = public, extensions as $$
 declare
   uid text := public.canaan_uid(p_token);
-  n int; i int; seat_uid text;
+  n int; i int; seat_uid text; filled boolean := true;
   s0 text := ''; s1 text := ''; s2 text := ''; s3 text := '';
 begin
   if uid is null then return jsonb_build_object('err','auth'); end if;
@@ -117,20 +126,86 @@ begin
   if n not in (2, 4) or p_seat is null or p_seat < 0 or p_seat >= n then return jsonb_build_object('err','bad_state'); end if;
   if pg_column_size(p_state) >= 200000 then return jsonb_build_object('err','big'); end if;
   for i in 0..n-1 loop
-    seat_uid := case when i = p_seat then uid else '' end;
+    seat_uid := case when i = p_seat then uid when i = any(coalesce(p_ai,'{}')) then 'ai' else '' end;
     p_state := jsonb_set(p_state, array['pl', i::text, 'uid'], to_jsonb(seat_uid), true);
+    if seat_uid = 'ai' then p_state := jsonb_set(p_state, array['pl', i::text, 'ai'], '1'::jsonb, true);
+    else p_state := p_state #- array['pl', i::text, 'ai']; end if;
+    if seat_uid = '' then filled := false; end if;
     if i = 0 then s0 := seat_uid; elsif i = 1 then s1 := seat_uid; elsif i = 2 then s2 := seat_uid; else s3 := seat_uid; end if;
   end loop;
-  p_state := jsonb_set(p_state, '{status}', '"waiting"'::jsonb, true);
+  p_state := jsonb_set(p_state, '{host}', to_jsonb(uid), true);
+  p_state := jsonb_set(p_state, '{status}', to_jsonb(case when filled then 'playing' else 'waiting' end), true);
   p_state := jsonb_set(p_state, '{rev}', '0'::jsonb, true);
   insert into canaan_games(code, state, status, s0, s1, s2, s3, rev)
-  values (p_code, p_state, 'waiting', s0, s1, s2, s3, 0);
+  values (p_code, p_state, p_state->>'status', s0, s1, s2, s3, 0);
   return jsonb_build_object('state', p_state, 'seat', p_seat);
 exception when unique_violation then
   return jsonb_build_object('err','code');
 end $$;
-revoke all on function public.canaan_create_game(text, text, jsonb, integer) from public;
-grant execute on function public.canaan_create_game(text, text, jsonb, integer) to anon, authenticated;
+revoke all on function public.canaan_create_game(text, text, jsonb, integer, integer[]) from public;
+grant execute on function public.canaan_create_game(text, text, jsonb, integer, integer[]) to anon, authenticated;
+
+-- Host only, while waiting: an empty seat becomes computer (p_ai) or a computer seat opens for a friend.
+create or replace function public.canaan_set_seat(p_token text, p_code text, p_seat integer, p_ai boolean)
+returns jsonb language plpgsql security definer set search_path = public, extensions as $$
+declare
+  uid text := public.canaan_uid(p_token);
+  g public.canaan_games%rowtype; n int; cur text; nv text;
+begin
+  if uid is null then return jsonb_build_object('err','auth'); end if;
+  if p_code !~ '^[A-Z0-9]{5}$' then return jsonb_build_object('err','bad_code'); end if;
+  select * into g from canaan_games where code = p_code for update;
+  if not found then return jsonb_build_object('err','missing'); end if;
+  if g.status <> 'waiting' then return jsonb_build_object('err','started'); end if;
+  if public.canaan_host(g) is distinct from uid then return jsonb_build_object('err','host'); end if;
+  n := case when coalesce((g.state->>'n')::int, 2) = 4 then 4 else 2 end;
+  if p_seat is null or p_seat < 0 or p_seat >= n then return jsonb_build_object('err','bad_state'); end if;
+  cur := case p_seat when 0 then g.s0 when 1 then g.s1 when 2 then g.s2 else g.s3 end;
+  if p_ai and cur = '' then nv := 'ai';
+  elsif not p_ai and cur = 'ai' then nv := '';
+  else return jsonb_build_object('err','taken'); end if;
+  if p_seat = 0 then g.s0 := nv; elsif p_seat = 1 then g.s1 := nv; elsif p_seat = 2 then g.s2 := nv; else g.s3 := nv; end if;
+  g.state := jsonb_set(g.state, array['pl', p_seat::text, 'uid'], to_jsonb(nv), true);
+  if nv = 'ai' then g.state := jsonb_set(g.state, array['pl', p_seat::text, 'ai'], '1'::jsonb, true);
+  else g.state := g.state #- array['pl', p_seat::text, 'ai']; end if;
+  g.rev := g.rev + 1;
+  g.state := jsonb_set(g.state, '{rev}', to_jsonb(g.rev), true);
+  update canaan_games set state = g.state, s0 = g.s0, s1 = g.s1, s2 = g.s2, s3 = g.s3, rev = g.rev, updated_at = now() where code = p_code;
+  return jsonb_build_object('state', g.state);
+end $$;
+revoke all on function public.canaan_set_seat(text, text, integer, boolean) from public;
+grant execute on function public.canaan_set_seat(text, text, integer, boolean) to anon, authenticated;
+
+-- Host only: start now. Seats nobody took are played by the computer.
+create or replace function public.canaan_start_game(p_token text, p_code text)
+returns jsonb language plpgsql security definer set search_path = public, extensions as $$
+declare
+  uid text := public.canaan_uid(p_token);
+  g public.canaan_games%rowtype; n int; i int; cur text;
+begin
+  if uid is null then return jsonb_build_object('err','auth'); end if;
+  if p_code !~ '^[A-Z0-9]{5}$' then return jsonb_build_object('err','bad_code'); end if;
+  select * into g from canaan_games where code = p_code for update;
+  if not found then return jsonb_build_object('err','missing'); end if;
+  if g.status <> 'waiting' then return jsonb_build_object('state', g.state); end if;
+  if public.canaan_host(g) is distinct from uid then return jsonb_build_object('err','host'); end if;
+  n := case when coalesce((g.state->>'n')::int, 2) = 4 then 4 else 2 end;
+  for i in 0..n-1 loop
+    cur := case i when 0 then g.s0 when 1 then g.s1 when 2 then g.s2 else g.s3 end;
+    if cur = '' then
+      if i = 0 then g.s0 := 'ai'; elsif i = 1 then g.s1 := 'ai'; elsif i = 2 then g.s2 := 'ai'; else g.s3 := 'ai'; end if;
+      g.state := jsonb_set(g.state, array['pl', i::text, 'uid'], '"ai"'::jsonb, true);
+      g.state := jsonb_set(g.state, array['pl', i::text, 'ai'], '1'::jsonb, true);
+    end if;
+  end loop;
+  g.state := jsonb_set(g.state, '{status}', '"playing"'::jsonb, true);
+  g.rev := g.rev + 1;
+  g.state := jsonb_set(g.state, '{rev}', to_jsonb(g.rev), true);
+  update canaan_games set state = g.state, status = 'playing', s0 = g.s0, s1 = g.s1, s2 = g.s2, s3 = g.s3, rev = g.rev, updated_at = now() where code = p_code;
+  return jsonb_build_object('state', g.state);
+end $$;
+revoke all on function public.canaan_start_game(text, text) from public;
+grant execute on function public.canaan_start_game(text, text) to anon, authenticated;
 
 create or replace function public.canaan_join_game(p_token text, p_code text, p_seat integer)
 returns jsonb language plpgsql security definer set search_path = public, extensions as $$
